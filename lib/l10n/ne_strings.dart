@@ -61,10 +61,12 @@ const neStrings = <String, String>{
   'Silent mode': 'मौन मोड',
   'Nothing is shown on screen. You only feel a short buzz.':
       'स्क्रिनमा केही देखिँदैन। छोटो कम्पन मात्र महसुस हुन्छ।',
-  'Without the SMS permission the alert opens your messages app instead of sending silently.':
-      'एसएमएस अनुमति बिना सन्देश चुपचाप पठाउनुको सट्टा सन्देश एप खुल्छ।',
-  'These triggers work while Sajil Yatra is open on your phone. Working in the background is not built yet. Add emergency contacts first.':
-      'यी सुविधा सजिल यात्रा फोनमा खुला हुँदा मात्र चल्छन्। पृष्ठभूमिमा चल्ने सुविधा अहिले बनाइएको छैन। पहिले आपतकालीन सम्पर्कहरू थप्नुहोस्।',
+  'Without the SMS permission the alert cannot be sent when the app is closed.':
+      'एसएमएस अनुमति बिना एप बन्द हुँदा संकेत पठाउन सकिँदैन।',
+  'While this is on, the volume buttons do not change the volume.':
+      'यो खुला हुँदा भोल्युम बटनले आवाज परिवर्तन गर्दैन।',
+  'These triggers keep working when the app is in the background. A small notification stays on and the battery drains a little faster. Add emergency contacts first.':
+      'एप पृष्ठभूमिमा हुँदा पनि यी सुविधा चलिरहन्छन्। एउटा सानो सूचना रहिरहन्छ र ब्याट्री अलि छिटो सकिन्छ। पहिले आपतकालीन सम्पर्कहरू थप्नुहोस्।',
   'Panic alert sent to your emergency contacts.':
       'आपतकालीन सम्पर्कहरूलाई संकेत पठाइयो।',
   'Add an emergency contact so the panic alert has someone to reach.':

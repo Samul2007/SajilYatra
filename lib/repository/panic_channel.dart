@@ -30,6 +30,12 @@ class PanicChannel {
   /// trigger on, not during an emergency.
   Future<bool> requestSmsPermission() => _bool('requestSmsPermission');
 
+  /// Hands the panic settings to the Android background service and starts or
+  /// stops it. True = the service now watches for the triggers (also when
+  /// the app is closed), so the app must not watch for them too.
+  Future<bool> configurePanic(String json) =>
+      _bool('configurePanic', {'json': json});
+
   Future<bool> sendSms(List<String> numbers, String body) =>
       _bool('sendSms', {'numbers': numbers, 'body': body});
 

@@ -36,8 +36,32 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
                 "sendSms" -> result.success(sendSms(call.argument("numbers"), call.argument("body")))
+                "configurePanic" -> result.success(configurePanic(call.argument("json")))
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /**
+     * Saves the panic settings for the background service and starts it (or
+     * stops it when no trigger is on). True means the service now handles the
+     * triggers, so the app itself should not.
+     */
+    private fun configurePanic(json: String?): Boolean {
+        if (json == null) return false
+        return try {
+            getSharedPreferences(PanicWatchService.CONFIG_PREFS, MODE_PRIVATE)
+                .edit().putString(PanicWatchService.CONFIG_KEY, json).apply()
+            val config = org.json.JSONObject(json)
+            val intent = android.content.Intent(this, PanicWatchService::class.java)
+            if (config.optBoolean("shake") || config.optBoolean("volume")) {
+                ContextCompat.startForegroundService(this, intent)
+            } else {
+                stopService(intent)
+            }
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

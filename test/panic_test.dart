@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/panic_channel.dart';
 import 'package:sajilyatra/repository/panic_detectors.dart';
@@ -15,6 +17,22 @@ class FakeChannel extends PanicChannel {
   final presses = StreamController<void>.broadcast();
   @override
   Stream<void> get volumeKeys => presses.stream;
+}
+
+/// Pretends the Android background service exists and is running.
+class NativeChannel extends PanicChannel {
+  NativeChannel() : super.fake();
+  final configs = <Map<String, dynamic>>[];
+  final presses = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get volumeKeys => presses.stream;
+
+  @override
+  Future<bool> configurePanic(String json) async {
+    configs.add(jsonDecode(json) as Map<String, dynamic>);
+    return true;
+  }
 }
 
 class RecordingSos extends SosService {
@@ -125,6 +143,7 @@ void main() {
     tearDown(() => panic.dispose());
 
     Future<void> shake() async {
+      await pumpEventQueue(); // let the service check finish before the first jolt
       for (var i = 0; i < 3; i++) {
         shakes.add(20);
         now = now.add(const Duration(milliseconds: 300));
@@ -133,6 +152,7 @@ void main() {
     }
 
     Future<void> pressVolumeTwice() async {
+      await pumpEventQueue();
       channel.presses.add(null);
       await pumpEventQueue();
       now = now.add(const Duration(milliseconds: 300));
@@ -156,6 +176,7 @@ void main() {
 
     test('a double volume press sends it too, a single press does not', () async {
       await settings.setVolume(true);
+      await pumpEventQueue();
       channel.presses.add(null);
       await pumpEventQueue();
       expect(sos.calls, isEmpty);
@@ -206,5 +227,104 @@ void main() {
     final b = PanicSettings();
     await b.load();
     expect([b.shake, b.volume, b.silent], [true, false, false]);
+  });
+
+  group('background service', () {
+    late PanicSettings settings;
+    late NativeChannel channel;
+    late RecordingSos sos;
+    late EmergencyContactsStore contacts;
+    late StreamController<double> shakes;
+    late PanicService panic;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      AppLanguage.instance.isNepali = false;
+      settings = PanicSettings();
+      channel = NativeChannel();
+      sos = RecordingSos();
+      contacts = EmergencyContactsStore();
+      shakes = StreamController<double>.broadcast();
+      panic = PanicService(
+        settings: settings,
+        channel: channel,
+        sos: sos,
+        contacts: contacts,
+        shakeMagnitudes: shakes.stream,
+      )..start();
+    });
+
+    tearDown(() => panic.dispose());
+
+    test('the service gets the triggers, the numbers and both messages', () async {
+      await contacts.add('Mum', '9841111111');
+      await contacts.add('Dad', '9842222222');
+      await settings.setShake(true);
+      await pumpEventQueue();
+
+      final config = channel.configs.last;
+      expect(config['shake'], isTrue);
+      expect(config['volume'], isFalse);
+      expect(config['numbers'], ['9841111111', '9842222222']);
+      expect(config['bodyWithLocation'], contains('{LINK}'));
+      expect(config['bodyWithLocation'], contains('{TIME}'));
+      expect(config['bodyNoLocation'], isNot(contains('{LINK}')));
+      expect(config['bodyNoLocation'], contains('{TIME}'));
+    });
+
+    test('it is told again when the contacts, a switch or the language change',
+        () async {
+      await pumpEventQueue();
+      final before = channel.configs.length;
+
+      await contacts.add('Mum', '9841111111');
+      await pumpEventQueue();
+      expect(channel.configs.length, greaterThan(before));
+      expect(channel.configs.last['numbers'], ['9841111111']);
+
+      await settings.setVolume(true);
+      await pumpEventQueue();
+      expect(channel.configs.last['volume'], isTrue);
+
+      await AppLanguage.instance.setNepali(true);
+      await pumpEventQueue();
+      expect(channel.configs.last['nepali'], isTrue);
+      expect(channel.configs.last['bodyWithLocation'], contains('एसओएस'));
+      expect(channel.configs.last['bodyWithLocation'], contains('{LINK}'));
+      await AppLanguage.instance.setNepali(false);
+    });
+
+    test('with the service running the app does not alert a second time',
+        () async {
+      await contacts.add('Mum', '9841111111');
+      await settings.setShake(true);
+      await settings.setVolume(true);
+      await pumpEventQueue();
+
+      for (var i = 0; i < 3; i++) {
+        shakes.add(20);
+        await pumpEventQueue();
+        await Future<void>.delayed(const Duration(milliseconds: 160));
+      }
+      channel.presses.add(null);
+      channel.presses.add(null);
+      await pumpEventQueue();
+
+      expect(sos.calls, isEmpty); // the Android service handles it, not the app
+    });
+  });
+
+  test('the message template keeps its placeholders in English and Nepali', () async {
+    SharedPreferences.setMockInitialValues({});
+    AppLanguage.instance.isNepali = false;
+    expect(sosMessageTemplate(name: 'Kritesh', withLocation: true),
+        'SOS! Kritesh needs help. Location: {LINK} (sent from Sajil Yatra at {TIME})');
+
+    await AppLanguage.instance.setNepali(true);
+    final ne = sosMessageTemplate(name: 'Kritesh', withLocation: true);
+    expect(ne, contains('{LINK}'));
+    expect(ne, contains('{TIME}'));
+    expect(ne, contains('एसओएस'));
+    await AppLanguage.instance.setNepali(false);
   });
 }
