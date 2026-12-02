@@ -27,6 +27,11 @@ class LiveTrackingScreen extends StatefulWidget {
 }
 
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+  static const _safeStops = [
+    Stop('Kalimati', LatLng(27.6990, 85.3000)),
+    Stop('Tripureshwor', LatLng(27.6960, 85.3152)),
+  ];
+
   final _map = MapController();
   late final LiveTrackingViewModel _vm;
   bool _expanded = false; // true = map fills the whole screen
@@ -199,6 +204,36 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ),
           ]),
         MarkerLayer(markers: [
+          for (final stop in _safeStops)
+            Marker(
+              point: stop.position,
+              width: 136,
+              height: 42,
+              child: Container(
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                decoration: BoxDecoration(
+                  color: kCardActive,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: kAccent, width: 2),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.light_mode_outlined, color: kText, size: 17),
+                    SizedBox(width: 5),
+                    Text(
+                      'Well-lit stop',
+                      style: TextStyle(
+                        color: kText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (sel != null)
             for (final stop in sel.stops)
               Marker(
