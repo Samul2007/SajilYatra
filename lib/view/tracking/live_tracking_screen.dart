@@ -211,28 +211,34 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               point: stop.position,
               width: 136,
               height: 42,
-              child: Container(
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                decoration: BoxDecoration(
-                  color: kCardActive,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: kAccent, width: 2),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.light_mode_outlined, color: kText, size: 17),
-                    SizedBox(width: 5),
-                    Text(
-                      'Well-lit stop',
-                      style: TextStyle(
-                        color: kText,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+              child: Tooltip(
+                message: '${stop.name} · Safe, well-lit stop',
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  decoration: BoxDecoration(
+                    color: kCardActive,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: kAccent, width: 2),
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black26, blurRadius: 5),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.light_mode_outlined, color: kText, size: 17),
+                      SizedBox(width: 5),
+                      Text(
+                        'Well-lit stop',
+                        style: TextStyle(
+                          color: kText,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
