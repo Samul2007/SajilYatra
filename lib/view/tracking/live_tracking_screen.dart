@@ -30,6 +30,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   static const _safeStops = [
     Stop('Kalimati', LatLng(27.6990, 85.3000)),
     Stop('Tripureshwor', LatLng(27.6960, 85.3152)),
+    Stop('Maitighar', LatLng(27.6960, 85.3250)),
+    Stop('Baneshwor', LatLng(27.6910, 85.3440)),
   ];
 
   final _map = MapController();
