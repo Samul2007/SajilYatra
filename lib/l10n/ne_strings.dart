@@ -52,6 +52,26 @@ const neStrings = <String, String>{
   "Don't have an account? ": 'खाता छैन? ',
   'Sign up': 'साइन अप',
 
+  // Share my trip
+  'Share my trip': 'मेरो यात्रा साझा गर्नुहोस्',
+  'Sharing your trip. It ends when you stop or leave the ride.':
+      'तपाईंको यात्रा साझा हुँदैछ। रोक्दा वा सवारीबाट ओर्लिँदा यो सकिन्छ।',
+  'Send link again': 'लिङ्क फेरि पठाउनुहोस्',
+  'What they see': 'उनीहरूले के देख्छन्',
+  'Stop sharing': 'साझा गर्न रोक्नुहोस्',
+  'Leave this ride': 'यो सवारीबाट ओर्लनुहोस्',
+  'Track my ride': 'मेरो यात्रा पछ्याउनुहोस्',
+  'This is what your family sees.': 'तपाईंको परिवारले यही देख्छ।',
+  'Waiting for the first position…': 'पहिलो स्थान पर्खँदै…',
+  'Next stop: {}, about {} min': 'अर्को स्टप: {}, करिब {} मिनेट',
+  'Updated {}': '{} मा अद्यावधिक',
+  'Live': 'प्रत्यक्ष',
+  'Trip ended': 'यात्रा सकियो',
+  'I am riding {} ({}) from {}. Follow my ride live: {}':
+      'म {} ({}) मा {} यात्रा गर्दैछु। मेरो यात्रा प्रत्यक्ष पछ्याउनुहोस्: {}',
+  'I am riding {} ({}) from {}. My position now: {}':
+      'म {} ({}) मा {} यात्रा गर्दैछु। मेरो अहिलेको स्थान: {}',
+
   // Harassment report
   'Report harassment': 'उत्पीडन रिपोर्ट गर्नुहोस्',
   'My reports': 'मेरा रिपोर्टहरू',
