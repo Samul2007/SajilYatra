@@ -6,6 +6,7 @@ import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/panic_service.dart';
+import 'package:sajilyatra/repository/report_store.dart';
 import 'package:sajilyatra/repository/panic_settings.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/home.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
   await AccountStore.instance.load();
   await EmergencyContactsStore.instance.load();
   await PanicSettings.instance.load();
+  await ReportStore.instance.load();
   PanicService.instance.start();
   runApp(const MyApp());
 }

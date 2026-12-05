@@ -52,6 +52,37 @@ const neStrings = <String, String>{
   "Don't have an account? ": 'खाता छैन? ',
   'Sign up': 'साइन अप',
 
+  // Harassment report
+  'Report harassment': 'उत्पीडन रिपोर्ट गर्नुहोस्',
+  'My reports': 'मेरा रिपोर्टहरू',
+  'New report': 'नयाँ रिपोर्ट',
+  'No reports yet.': 'अहिलेसम्म कुनै रिपोर्ट छैन।',
+  'Report': 'रिपोर्ट',
+  'Report ID': 'रिपोर्ट आईडी',
+  'Tell us what happened. The route, vehicle and time are filled in for you.':
+      'के भयो हामीलाई भन्नुहोस्। रुट, सवारी र समय तपाईंका लागि भरिएको छ।',
+  'Route: {}': 'रुट: {}',
+  'Time: {}': 'समय: {}',
+  'What happened?': 'के भयो?',
+  'Photos and videos': 'फोटो र भिडियोहरू',
+  'Record video': 'भिडियो खिच्नुहोस्',
+  'Choose from gallery': 'ग्यालरीबाट छान्नुहोस्',
+  'Describe what happened, or add a photo or video.':
+      'के भयो वर्णन गर्नुहोस्, वा फोटो वा भिडियो थप्नुहोस्।',
+  'Could not save the report. Try again.':
+      'रिपोर्ट सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।',
+  'Submit report': 'रिपोर्ट पेश गर्नुहोस्',
+  'Report saved. Share it with the authorities below. Keep this ID to follow it up.':
+      'रिपोर्ट सुरक्षित भयो। तल अधिकारीहरूलाई पठाउनुहोस्। पछ्याउन यो आईडी राख्नुहोस्।',
+  'Vehicle: {}': 'सवारी: {}',
+  'Share with the authorities': 'अधिकारीहरूलाई पठाउनुहोस्',
+  "This opens your phone's share menu. Pick the transit authority or transport committee email or chat. Reports are not sent automatically yet.":
+      'यसले तपाईंको फोनको सेयर मेनु खोल्छ। यातायात अधिकारी वा यातायात समितिको इमेल वा च्याट छान्नुहोस्। रिपोर्ट अहिले आफैँ पठाइँदैन।',
+  'Submitted': 'पेश गरियो',
+  'Under review': 'जाँचमा',
+  'Resolved': 'समाधान भयो',
+  'Dismissed': 'खारेज भयो',
+
   // Panic alert
   'Panic alert': 'आपतकालीन संकेत',
   'Send your SOS message to your emergency contacts without anyone noticing.':

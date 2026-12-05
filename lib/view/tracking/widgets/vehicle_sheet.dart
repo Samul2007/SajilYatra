@@ -4,6 +4,7 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route.dart';
 import 'package:sajilyatra/model/seat_status.dart';
 import 'package:sajilyatra/model/vehicle_status.dart';
+import 'package:sajilyatra/view/safety/report_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/stat_card.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 
@@ -166,6 +167,19 @@ class VehicleSheet extends StatelessWidget {
                 child: Text(context.tr('Board this'),
                     style:
                         TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+            ),
+            Align(
+              alignment: Alignment.center,
+              child: TextButton.icon(
+                // The route and vehicle of this card are filled into the report.
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ReportScreen(route: route))),
+                icon: const Icon(Icons.report_outlined, size: 18),
+                label: Text(context.tr('Report harassment')),
+                style: TextButton.styleFrom(foregroundColor: kMuted),
               ),
             ),
           ],
