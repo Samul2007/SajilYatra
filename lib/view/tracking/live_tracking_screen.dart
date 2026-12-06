@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
+import 'package:sajilyatra/model/stop_safety.dart';
+import 'package:sajilyatra/repository/stop_safety_store.dart';
+import 'package:sajilyatra/view/tracking/widgets/stop_marker.dart';
+import 'package:sajilyatra/view/tracking/widgets/stop_sheet.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
@@ -26,6 +31,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   final _map = MapController();
   late final LiveTrackingViewModel _vm;
   bool _expanded = false; // true = map fills the whole screen
+  bool _mapOffline = false; // map pictures could not be downloaded
+  Timer? _offlineTimer;
 
   @override
   void initState() {
@@ -40,14 +47,35 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     if (s != null) _map.move(s.position, _map.camera.zoom);
   }
 
+  void _showStop(Stop stop) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: kBg,
+      builder: (_) => StopSheet(stop: stop, store: StopSafetyStore.instance),
+    );
+  }
+
   void _select(BusRoute r) {
     _vm.select(r);
     final s = _vm.statuses[r];
     if (s != null) _map.move(s.position, max(_map.camera.zoom, 14));
   }
 
+  // Map tiles failed to load (no internet?). Show a notice; it clears itself
+  // after a while and comes back if tiles keep failing.
+  void _tileFailed() {
+    if (!mounted) return;
+    setState(() => _mapOffline = true);
+    _offlineTimer?.cancel();
+    _offlineTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted) setState(() => _mapOffline = false);
+    });
+  }
+
   @override
   void dispose() {
+    _offlineTimer?.cancel();
     _vm.dispose();
     _map.dispose();
     super.dispose();
@@ -63,13 +91,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             child: Stack(
               children: [
                 ListenableBuilder(
-                  listenable: _vm,
+                  listenable: Listenable.merge([_vm, StopSafetyStore.instance]),
                   builder: (context, _) => _buildMap(),
                 ),
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         CircleAvatar(
@@ -108,6 +139,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                           ),
                         ),
                         ]),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // The vehicles are simulated until a real backend exists.
+                    _Notice(
+                        icon: Icons.science_outlined,
+                        text: context.tr(
+                            'Demo data: vehicles are simulated, not real buses.')),
+                    if (_mapOffline) ...[
+                      const SizedBox(height: 6),
+                      _Notice(
+                          icon: Icons.wifi_off,
+                          text: context.tr(
+                              'Map could not load. Check your internet connection.')),
+                    ],
                       ],
                     ),
                   ),
@@ -185,6 +231,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           // Official OpenStreetMap tiles (needs the User-Agent below; fine for a demo, not heavy traffic).
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.example.sajilyatra.sajilyatra',
+          errorTileCallback: (_, _, _) => _tileFailed(),
         ),
         if (sel != null)
           PolylineLayer(polylines: [
@@ -195,17 +242,18 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ),
           ]),
         MarkerLayer(markers: [
-          if (sel != null)
-            for (final stop in sel.stops)
+          for (final stop in uniqueStops(_vm.routes))
+            if (!_vm.safeStopsOnly ||
+                StopSafetyStore.instance.tagsFor(stop.name).isSafe)
               Marker(
                 point: stop.position,
-                width: 14,
-                height: 14,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: kBg,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: kViolet, width: 2),
+                width: 34,
+                height: 34,
+                child: GestureDetector(
+                  onTap: () => _showStop(stop),
+                  child: StopMarker(
+                    tags: StopSafetyStore.instance.tagsFor(stop.name),
+                    evening: isEvening(DateTime.now()),
                   ),
                 ),
               ),
@@ -232,6 +280,33 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// A small pill on the map for a notice the user should not miss.
+class _Notice extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Notice({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: kAccent.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: kOnAccent),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(text,
+              style: const TextStyle(
+                  color: kOnAccent, fontSize: 12, fontWeight: FontWeight.w600)),
+        ),
+      ]),
     );
   }
 }

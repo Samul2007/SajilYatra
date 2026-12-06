@@ -21,6 +21,7 @@ Future<void> fillForm(WidgetTester tester, String phone) async {
   await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), 'Kritesh');
   await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'k@x.com');
   await tester.enterText(find.widgetWithText(TextFormField, 'Phone number'), phone);
+  await tester.ensureVisible(find.text('Send OTP'));
   await tester.tap(find.text('Send OTP'));
   await tester.pump();
 }

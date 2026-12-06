@@ -46,11 +46,49 @@ const neStrings = <String, String>{
   'Welcome aboard, {}!': 'स्वागत छ, {}!',
   'Sign in': 'साइन इन',
   'Welcome back': 'फेरि स्वागत छ',
+  'Demo data: vehicles are simulated, not real buses.': 'डेमो डेटा: सवारीहरू नक्कली (सिमुलेटेड) हुन्, वास्तविक बस होइनन्।',
+  'Map could not load. Check your internet connection.': 'नक्सा लोड हुन सकेन। इन्टरनेट जाँच गर्नुहोस्।',
   'Enter your password': 'आफ्नो पासवर्ड हाल्नुहोस्',
   'Forgot password?': 'पासवर्ड बिर्सनुभयो?',
   'Login': 'लगइन',
   "Don't have an account? ": 'खाता छैन? ',
   'Sign up': 'साइन अप',
+
+  // SOS recording
+  'Stop recording': 'रेकर्डिङ रोक्नुहोस्',
+  'Recording audio and GPS. Tap Stop recording on the map when you are safe.':
+      'अडियो र जीपीएस रेकर्ड हुँदैछ। सुरक्षित भएपछि नक्सामा "रेकर्डिङ रोक्नुहोस्" थिच्नुहोस्।',
+  'Could not start recording. Allow the microphone to record during an SOS.':
+      'रेकर्डिङ सुरु गर्न सकिएन। एसओएस बेला रेकर्ड गर्न माइक्रोफोनको अनुमति दिनुहोस्।',
+  'SOS recordings': 'एसओएस रेकर्डिङहरू',
+  'Saved only on this phone, where no other app can open them. Uploading to secure cloud storage is not set up yet.':
+      'यो फोनमा मात्र सुरक्षित छ, जहाँ अरू कुनै एपले खोल्न सक्दैन। सुरक्षित क्लाउडमा अपलोड गर्ने सुविधा अहिले तयार छैन।',
+  'No SOS recordings yet.': 'अहिलेसम्म कुनै एसओएस रेकर्डिङ छैन।',
+  'Audio {} · {} · {} GPS points': 'अडियो {} · {} · {} जीपीएस बिन्दु',
+  'none': 'छैन',
+  'Share': 'पठाउनुहोस्',
+  'Delete this recording?': 'यो रेकर्डिङ हटाउने?',
+  'The audio and the GPS log will be erased from this phone.':
+      'अडियो र जीपीएस लग यो फोनबाट मेटिनेछ।',
+
+  // Safe stops
+  'Poorly lit': 'उज्यालो कम',
+  'Fairly lit': 'ठीकै उज्यालो',
+  'Well lit': 'राम्रो उज्यालो',
+  'Quiet': 'सुनसान',
+  'Some people': 'केही मानिस',
+  'Busy': 'भीडभाड',
+  'Safe stop': 'सुरक्षित स्टप',
+  'Not rated safe': 'सुरक्षित मानिएको छैन',
+  'Rate this stop': 'यो स्टपलाई मूल्याङ्कन गर्नुहोस्',
+  'Lighting': 'उज्यालो',
+  'Crowd': 'भीड',
+  'Save rating': 'मूल्याङ्कन सुरक्षित गर्नुहोस्',
+  'Thanks. Your rating updates this stop.':
+      'धन्यवाद। तपाईंको मूल्याङ्कनले यो स्टपको जानकारी अद्यावधिक गर्छ।',
+  'Safe stops only': 'सुरक्षित स्टप मात्र',
+  'After 7 PM, safe stops are highlighted on the map.':
+      'साँझ 7 बजेपछि नक्सामा सुरक्षित स्टपहरू छुट्याइन्छन्।',
 
   // Share my trip
   'Share my trip': 'मेरो यात्रा साझा गर्नुहोस्',

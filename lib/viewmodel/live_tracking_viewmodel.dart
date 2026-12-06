@@ -57,6 +57,14 @@ class LiveTrackingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Show only the stops tagged safe (US 2.4).
+  bool safeStopsOnly = false;
+
+  void toggleSafeStopsOnly() {
+    safeStopsOnly = !safeStopsOnly;
+    notifyListeners();
+  }
+
   void toggleType(VehicleType t) {
     if (!hiddenTypes.remove(t)) hiddenTypes.add(t);
     if (selected != null && !isVisible(selected!)) selected = null;

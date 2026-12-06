@@ -145,7 +145,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
-                child: Image.asset('assets/images/sajil_logo.png', height: 120),
+                child: Image.asset('assets/images/sajil_logo.png',
+                    height: 120,
+                    color: kBg, // blends the white picture background into the cream
+                    colorBlendMode: BlendMode.multiply),
               ),
               const SizedBox(height: 16),
               Text(context.tr('Create account'),
