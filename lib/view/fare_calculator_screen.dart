@@ -102,6 +102,11 @@ class _FareCalculatorScreenState extends State<FareCalculatorScreen> {
                   const SizedBox(height: 6),
                   Text('${_trip.distanceKm} km · ${_userType.label}',
                       style: const TextStyle(color: kMuted)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Fare band: ${FareCalculator.distanceBand(_trip.distanceKm)}',
+                    style: const TextStyle(color: kMuted, fontSize: 12),
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'Rs. ${fare.toStringAsFixed(2)}',
