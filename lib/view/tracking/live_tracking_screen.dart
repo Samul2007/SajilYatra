@@ -212,7 +212,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               width: 136,
               height: 42,
               child: Tooltip(
-                message: '${stop.name} · Safe, well-lit stop',
+                message: '${stop.name} · Stop',
                 child: Container(
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -230,7 +230,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       Icon(Icons.light_mode_outlined, color: kText, size: 17),
                       SizedBox(width: 5),
                       Text(
-                        'Well-lit stop',
+                        'Stop',
                         style: TextStyle(
                           color: kText,
                           fontSize: 11,
