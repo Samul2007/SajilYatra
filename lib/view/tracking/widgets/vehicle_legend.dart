@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/view/fare_calculator_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
 
@@ -62,6 +63,27 @@ class VehicleLegend extends StatelessWidget {
                     side: const BorderSide(color: kBorder),
                   ),
               ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const FareCalculatorScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.calculate_outlined),
+                label: const Text('Calculate fare'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: kText,
+                  side: const BorderSide(color: kBorder, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
