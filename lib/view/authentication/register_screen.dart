@@ -13,7 +13,7 @@ import 'package:sajilyatra/view/authentication/widgets/otp_step.dart';
 import 'package:sajilyatra/view/home.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 import 'package:sajilyatra/view/shift/shift_screen.dart';
-import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
+import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 
 /// Sign up with a name and a mobile number; the account is only created once
 /// the OTP sent to that number is entered (US 1.1). No password to remember.
@@ -266,7 +266,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 builder: (_) =>
                                     widget.role == 'Conductor / Driver'
                                         ? const ShiftScreen()
-                                        : const LiveTrackingScreen()),
+                                        : const VehicleChoiceScreen()),
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: kText,

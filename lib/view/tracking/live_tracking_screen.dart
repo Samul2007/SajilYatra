@@ -25,7 +25,12 @@ class LiveTrackingScreen extends StatefulWidget {
   /// shortcut: this map always shows the vehicle-type icons, so it is unused.
   final bool showVehicleTypeLabels;
 
-  const LiveTrackingScreen({super.key, this.showVehicleTypeLabels = true});
+  /// When set, only this vehicle type is shown at first (the user can show
+  /// the others again from the legend).
+  final VehicleType? only;
+
+  const LiveTrackingScreen(
+      {super.key, this.showVehicleTypeLabels = true, this.only});
 
   @override
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
@@ -42,6 +47,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   void initState() {
     super.initState();
     _vm = LiveTrackingViewModel()..addListener(_followSelected);
+    final only = widget.only;
+    if (only != null) {
+      _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
+    }
   }
 
   // US 4.4: while a vehicle is selected the camera stays on it.

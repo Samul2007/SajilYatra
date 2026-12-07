@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 /// Asset paths for each vehicle's frames. Frame 1 is the parked vehicle.
@@ -12,8 +10,8 @@ class VehicleFrames {
 
 /// A parked watercolor vehicle. The picture has the cream paper baked in, so it
 /// blends into the cream background. Shows nothing if the image is missing.
-/// With [idle] it plays the driving frames in place and bobs, as if the engine
-/// is running (it does not move across the screen).
+/// With [idle] it plays the driving frames in place, as if the engine is
+/// running. The vehicle itself stays put (no bobbing, no sliding).
 class VehicleBanner extends StatefulWidget {
   const VehicleBanner(this.asset, {super.key, this.width = 220, this.idle = false});
 
@@ -71,14 +69,8 @@ class _VehicleBannerState extends State<VehicleBanner>
           ? _picture(widget.asset)
           : AnimatedBuilder(
               animation: c,
-              builder: (_, _) {
-                final frame = _frames[(c.value * 3).floor().clamp(0, 2)];
-                final bob = sin(c.value * 2 * pi); // one bob per loop
-                return Transform.translate(
-                  offset: Offset(-1.5 * bob, -2 * bob),
-                  child: _picture(frame),
-                );
-              },
+              builder: (_, _) =>
+                  _picture(_frames[(c.value * 3).floor().clamp(0, 2)]),
             ),
     );
   }

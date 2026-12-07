@@ -46,6 +46,9 @@ const neStrings = <String, String>{
   'Welcome aboard, {}!': 'स्वागत छ, {}!',
   'Sign in': 'साइन इन',
   'Welcome back': 'फेरि स्वागत छ',
+  'Choose your vehicle': 'आफ्नो सवारी छान्नुहोस्',
+  'The map will show only this type. You can change it later.':
+      'नक्सामा यही प्रकार मात्र देखिनेछ। पछि परिवर्तन गर्न सकिन्छ।',
   'Demo data: vehicles are simulated, not real buses.': 'डेमो डेटा: सवारीहरू नक्कली (सिमुलेटेड) हुन्, वास्तविक बस होइनन्।',
   'Map could not load. Check your internet connection.': 'नक्सा लोड हुन सकेन। इन्टरनेट जाँच गर्नुहोस्।',
   'Enter your password': 'आफ्नो पासवर्ड हाल्नुहोस्',
