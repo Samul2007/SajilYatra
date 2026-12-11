@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/seat_status.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/seat_status_model.dart';
 
 /// Seat status the conductor reports for each route, shared with the passenger
 /// map inside this app. shortcut: in memory only, replace with a backend

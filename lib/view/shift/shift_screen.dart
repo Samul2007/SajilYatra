@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/seat_status.dart';
-import 'package:sajilyatra/model/shift.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/seat_status_model.dart';
+import 'package:sajilyatra/model/shift_model.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
-import 'package:sajilyatra/viewmodel/shift_viewmodel.dart';
+import 'package:sajilyatra/viewmodel/shift_view_model.dart';
 
 class ShiftScreen extends StatefulWidget {
   const ShiftScreen({super.key});

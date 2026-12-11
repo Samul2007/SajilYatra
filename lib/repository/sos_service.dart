@@ -35,6 +35,18 @@ String sosMessage({required String name, required DateTime time, LatLng? positio
       .replaceFirst('{LINK}', mapLink(position));
 }
 
+/// The same message with `{LINK}` and `{TIME}` left in for the Android
+/// background service to fill in when the alert fires.
+String sosMessageTemplate({required String name, required bool withLocation}) {
+  final who = trNow(name);
+  return withLocation
+      ? trNow('SOS! {} needs help. Location: {} (sent from Sajil Yatra at {})',
+          [who, '{LINK}', '{TIME}'])
+      : trNow(
+          'SOS! {} needs help. Location not available (sent from Sajil Yatra at {})',
+          [who, '{TIME}']);
+}
+
 /// Finds the position and opens the messages app. shortcut: there is no
 /// server, so the "live link" is a map link for the position at this moment
 /// and the user must press Send; a backend could push a live link instead.

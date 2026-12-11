@@ -4,8 +4,15 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
+import 'package:sajilyatra/repository/sos_recorder.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
+
+/// A recorder that does not touch Android (its channel never answers in a widget test).
+class QuietRecorder extends SosRecorder {
+  @override
+  Future<bool> start() async => false;
+}
 
 class FakeSos extends SosService {
   int triggered = 0;
@@ -25,7 +32,8 @@ class FakeSos extends SosService {
 
 Future<void> openSos(WidgetTester tester, FakeSos sos) async {
   await tester.pumpWidget(MaterialApp(
-    home: Scaffold(floatingActionButton: SosButton(service: sos)),
+    home: Scaffold(
+        floatingActionButton: SosButton(service: sos, recorder: QuietRecorder())),
   ));
   await tester.tap(find.text('SOS'));
   await tester.pump();

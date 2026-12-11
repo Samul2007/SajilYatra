@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/phone.dart';
+import 'package:sajilyatra/model/phone_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/biometric_auth.dart';
 import 'package:sajilyatra/repository/google_auth.dart';
@@ -46,11 +46,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String get _number => _phone.text.trim();
 
-  void _sendOtp() {
+  bool _checking = false; // looking the number up
+
+  Future<void> _sendOtp() async {
+    if (_checking) return;
     if (!isNepaliMobile(_number)) {
       return setState(() => _error = 'Enter a valid mobile number (starts with 98 or 97)');
     }
-    if (!_account.isRegistered(_number)) {
+    setState(() => _checking = true);
+    final found = await _account.findAccount(_number); // here, or on the server
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (!found) {
       return setState(
           () => _error = 'This number is not registered. Sign up first.');
     }
@@ -61,6 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loggedIn() async {
+    await _account.switchTo(phone: _number); // this number's account, on a shared phone
     await _account.logIn();
     await _offerBiometric();
     if (mounted) goHome(context);
@@ -193,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: _sendOtp,
+                    onPressed: _checking ? null : _sendOtp,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: kAccent,
                       foregroundColor: kOnAccent,

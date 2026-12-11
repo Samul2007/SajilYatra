@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/view/fare_calculator_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
-import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
+import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 /// Bottom panel shown when no vehicle is selected: explains the icons and
 /// lets the user filter the map by vehicle type.
@@ -62,8 +62,21 @@ class VehicleLegend extends StatelessWidget {
                     checkmarkColor: kText,
                     side: const BorderSide(color: kBorder),
                   ),
+                FilterChip(
+                  avatar: const Icon(Icons.shield, size: 16, color: kViolet),
+                  label: Text(context.tr('Safe stops only')),
+                  selected: vm.safeStopsOnly,
+                  onSelected: (_) => vm.toggleSafeStopsOnly(),
+                  selectedColor: kCardActive,
+                  backgroundColor: kBg,
+                  checkmarkColor: kText,
+                  side: const BorderSide(color: kBorder),
+                ),
               ],
             ),
+            const SizedBox(height: 8),
+            Text(context.tr('After 7 PM, safe stops are highlighted on the map.'),
+                style: const TextStyle(color: kMuted, fontSize: 12)),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,

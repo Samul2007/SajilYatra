@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/shift.dart';
-import 'package:sajilyatra/repository/shift_repository.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/shift_model.dart';
+import 'package:sajilyatra/repository/shift_repo.dart';
+import 'package:sajilyatra/repository/shift_repo_impl.dart';
 
 class ShiftViewModel extends ChangeNotifier {
   ShiftViewModel({ShiftRepository? repository, this.isVerified = true})

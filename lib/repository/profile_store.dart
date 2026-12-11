@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sajilyatra/model/profile.dart';
+import 'package:sajilyatra/model/profile_model.dart';
 
 /// The user's profile type, ID photo and verification status, saved on the
 /// phone. shortcut: nothing is sent anywhere, so nobody can really review the

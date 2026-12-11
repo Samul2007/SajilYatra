@@ -17,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingAudioPermission: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,10 +37,73 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
                 "sendSms" -> result.success(sendSms(call.argument("numbers"), call.argument("body")))
+                "configurePanic" -> result.success(configurePanic(call.argument("json")))
+                "requestAudioPermission" -> {
+                    if (hasAudioPermission()) {
+                        result.success(true)
+                    } else {
+                        pendingAudioPermission = result
+                        ActivityCompat.requestPermissions(
+                            this, arrayOf(Manifest.permission.RECORD_AUDIO), AUDIO_REQUEST
+                        )
+                    }
+                }
+                "startSosRecording" ->
+                    result.success(startSosRecording(call.argument("session"), call.argument("intervalMs")))
+                "stopSosRecording" -> result.success(stopSosRecording())
                 else -> result.notImplemented()
             }
         }
     }
+
+    /**
+     * Saves the panic settings for the background service and starts it (or
+     * stops it when no trigger is on). True means the service now handles the
+     * triggers, so the app itself should not.
+     */
+    private fun configurePanic(json: String?): Boolean {
+        if (json == null) return false
+        return try {
+            getSharedPreferences(PanicWatchService.CONFIG_PREFS, MODE_PRIVATE)
+                .edit().putString(PanicWatchService.CONFIG_KEY, json).apply()
+            val config = org.json.JSONObject(json)
+            val intent = android.content.Intent(this, PanicWatchService::class.java)
+            if (config.optBoolean("shake") || config.optBoolean("volume")) {
+                ContextCompat.startForegroundService(this, intent)
+            } else {
+                stopService(intent)
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun hasAudioPermission() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Starts recording audio and GPS for an SOS (see SosRecordingService). */
+    private fun startSosRecording(session: String?, intervalMs: Number?): Boolean {
+        if (session == null || !hasAudioPermission()) return false
+        return try {
+            val intent = android.content.Intent(this, SosRecordingService::class.java)
+                .putExtra(SosRecordingService.EXTRA_SESSION, session)
+                .putExtra(SosRecordingService.EXTRA_INTERVAL_MS, (intervalMs ?: 3000).toLong())
+            ContextCompat.startForegroundService(this, intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun stopSosRecording(): Boolean =
+        try {
+            stopService(android.content.Intent(this, SosRecordingService::class.java))
+            true
+        } catch (e: Exception) {
+            false
+        }
 
     private fun hasSmsPermission() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) ==
@@ -70,6 +134,12 @@ class MainActivity : FlutterFragmentActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == AUDIO_REQUEST) {
+            pendingAudioPermission?.success(
+                grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            )
+            pendingAudioPermission = null
+        }
         if (requestCode == SMS_REQUEST) {
             pendingPermission?.success(
                 grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
@@ -90,5 +160,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         private const val SMS_REQUEST = 1001
+        private const val AUDIO_REQUEST = 1002
     }
 }

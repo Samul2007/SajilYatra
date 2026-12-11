@@ -1,5 +1,5 @@
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 
 class Vehicle {
   final String name;

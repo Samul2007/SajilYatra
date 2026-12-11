@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/shift.dart';
-import 'package:sajilyatra/repository/shift_repository.dart';
-import 'package:sajilyatra/viewmodel/shift_viewmodel.dart';
+import 'package:sajilyatra/model/shift_model.dart';
+import 'package:sajilyatra/repository/shift_repo.dart';
+import 'package:sajilyatra/viewmodel/shift_view_model.dart';
 
 class FakeShiftRepository implements ShiftRepository {
   final controller = StreamController<BroadcastPoint>.broadcast();

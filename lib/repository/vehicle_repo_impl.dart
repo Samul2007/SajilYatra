@@ -1,13 +1,14 @@
 import 'dart:math';
 
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/vehicle_status.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/vehicle_status_model.dart';
+import 'package:sajilyatra/repository/vehicle_repo.dart';
 
 /// Fake bus that drives along [BusRoute.stops] forever, pausing at each stop.
 /// Replace with a real (Firebase / API) repository exposing the same
 /// `watch` method when a backend exists.
-class SimulatedVehicleRepository {
+class SimulatedVehicleRepository implements VehicleRepository {
   /// [tick] is the real time between updates; each tick advances the bus by
   /// [tick] * [timeScale] of simulated driving so the demo is watchable.
   SimulatedVehicleRepository({
@@ -19,6 +20,7 @@ class SimulatedVehicleRepository {
   final double timeScale;
   static const _distance = Distance();
 
+  @override
   Stream<VehicleStatus> watch(BusRoute route) async* {
     final pts = route.stops.map((s) => s.position).toList();
     final cum = <double>[0]; // metres from the start to each stop

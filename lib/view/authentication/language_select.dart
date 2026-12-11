@@ -13,6 +13,13 @@ class LanguageSelectScreen extends StatefulWidget {
 }
 
 class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
+  Widget _logoPart(String name, double width) => Image.asset(
+        'assets/images/$name.png',
+        width: width,
+        color: kBg,
+        colorBlendMode: BlendMode.multiply,
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -23,51 +30,16 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Spacer(flex: 2),
+              // Empty on purpose: the vehicle goes here later.
+              const Spacer(flex: 4),
 
-              // Logo box
-              Container(
-                width: 64,
-                height: 64,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFFFE552),
-                      kAccent,
-                    ],
-                  ),
-                ),
-                child: Image.asset(
-                  'assets/icons/s.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Title & Devanagari subtitle
-              const Text(
-                'Sajil Yatra',
-                style: TextStyle(
-                  color: kText,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'सजिल यात्रा',
-                style: TextStyle(
-                  color: kViolet,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              // Our logo, cut into icon / name / small caption so all three are
+              // left-aligned. The white picture background is multiplied with the cream.
+              _logoPart('logo_icon', 59),
+              const SizedBox(height: 8),
+              _logoPart('logo_name', 110),
+              const SizedBox(height: 8),
+              _logoPart('logo_sub', 68),
 
               const SizedBox(height: 12),
 

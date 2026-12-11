@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/phone.dart';
+import 'package:sajilyatra/model/phone_model.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 
 /// The people who get your SOS message (up to 3).

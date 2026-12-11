@@ -30,6 +30,22 @@ class PanicChannel {
   /// trigger on, not during an emergency.
   Future<bool> requestSmsPermission() => _bool('requestSmsPermission');
 
+  /// Hands the panic settings to the Android background service and starts or
+  /// stops it. True = the service now watches for the triggers (also when
+  /// the app is closed), so the app must not watch for them too.
+  Future<bool> configurePanic(String json) =>
+      _bool('configurePanic', {'json': json});
+
+  /// Asks for the microphone permission (needed to record an SOS).
+  Future<bool> requestAudioPermission() => _bool('requestAudioPermission');
+
+  /// Starts the Android service that records audio and the GPS position into
+  /// the app's private folder `sos/[session]`. False if it could not start.
+  Future<bool> startSosRecording(String session, int gpsIntervalMs) =>
+      _bool('startSosRecording', {'session': session, 'intervalMs': gpsIntervalMs});
+
+  Future<bool> stopSosRecording() => _bool('stopSosRecording');
+
   Future<bool> sendSms(List<String> numbers, String body) =>
       _bool('sendSms', {'numbers': numbers, 'body': body});
 

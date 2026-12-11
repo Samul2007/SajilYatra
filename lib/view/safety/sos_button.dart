@@ -5,6 +5,7 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
+import 'package:sajilyatra/repository/sos_recorder.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
 import 'package:sajilyatra/view/safety/emergency_contacts_screen.dart';
 
@@ -14,7 +15,8 @@ const _sosRed = Color(0xFFD32F2F);
 /// that can be cancelled; when it ends, the contacts' messages are prepared.
 class SosButton extends StatelessWidget {
   final SosService? service; // tests pass a fake one
-  const SosButton({super.key, this.service});
+  final SosRecorder? recorder; // tests pass a fake one
+  const SosButton({super.key, this.service, this.recorder});
 
   Future<void> _start(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -23,6 +25,11 @@ class SosButton extends StatelessWidget {
       builder: (_) => const _CountdownDialog(),
     );
     if (confirmed != true || !context.mounted) return;
+
+    // US 2.6: the audio and GPS recording starts with the SOS, in parallel
+    // with finding the position.
+    final rec = recorder ?? SosRecorder.instance;
+    final recordingStarted = rec.start();
 
     showDialog<void>(
       context: context,
@@ -40,26 +47,44 @@ class SosButton extends StatelessWidget {
       contacts: EmergencyContactsStore.instance.contacts,
       name: AccountStore.instance.name ?? 'A Sajil Yatra user',
     );
+    final recording = await recordingStarted;
     if (!context.mounted) return;
     Navigator.of(context).pop(); // the "getting your location" dialog
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: kBg,
-      builder: (_) => _Confirmation(outcome, sos),
+      builder: (_) => _Confirmation(outcome, sos, recording: recording),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton(
-      heroTag: 'sos',
-      backgroundColor: _sosRed,
-      foregroundColor: Colors.white,
-      tooltip: 'SOS',
-      onPressed: () => _start(context),
-      child: const Text('SOS',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+    final rec = recorder ?? SosRecorder.instance;
+    return ListenableBuilder(
+      listenable: rec,
+      builder: (context, _) => rec.isRecording
+          // While recording, the same red button stops the recording.
+          ? FloatingActionButton.extended(
+              heroTag: 'sos',
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+              onPressed: () async {
+                await rec.stop();
+                rec.uploadPending(); // goes up when an uploader exists
+              },
+              icon: const Icon(Icons.stop_circle, color: _sosRed),
+              label: Text(context.tr('Stop recording')),
+            )
+          : FloatingActionButton(
+              heroTag: 'sos',
+              backgroundColor: _sosRed,
+              foregroundColor: Colors.white,
+              tooltip: 'SOS',
+              onPressed: () => _start(context),
+              child: const Text('SOS',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            ),
     );
   }
 }
@@ -114,7 +139,8 @@ class _CountdownDialogState extends State<_CountdownDialog> {
 class _Confirmation extends StatelessWidget {
   final SosOutcome outcome;
   final SosService service;
-  const _Confirmation(this.outcome, this.service);
+  final bool recording; // audio and GPS are being recorded
+  const _Confirmation(this.outcome, this.service, {required this.recording});
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +198,15 @@ class _Confirmation extends StatelessWidget {
                 style: FilledButton.styleFrom(backgroundColor: _sosRed),
                 child: Text(context.tr('Call')),
               ),
+            ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(recording ? Icons.mic : Icons.mic_off,
+                  color: recording ? _sosRed : kMuted),
+              title: Text(context.tr(recording
+                  ? 'Recording audio and GPS. Tap Stop recording on the map when you are safe.'
+                  : 'Could not start recording. Allow the microphone to record during an SOS.')),
             ),
             ListTile(
               dense: true,

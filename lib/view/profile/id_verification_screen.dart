@@ -6,10 +6,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/profile.dart';
+import 'package:sajilyatra/model/profile_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/view/safety/emergency_contacts_screen.dart';
 import 'package:sajilyatra/view/safety/panic_settings_screen.dart';
+import 'package:sajilyatra/view/safety/reports_screen.dart';
+import 'package:sajilyatra/view/safety/sos_recordings_screen.dart';
 import 'package:sajilyatra/repository/google_auth.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/authentication/login_screen.dart';
@@ -190,6 +192,31 @@ class IdVerificationScreen extends StatelessWidget {
                           builder: (_) => const PanicSettingsScreen())),
                   icon: const Icon(Icons.vibration),
                   label: Text(context.tr('Panic alert')),
+                  style: OutlinedButton.styleFrom(
+                      foregroundColor: kText,
+                      side: const BorderSide(color: kBorder, width: 1.5),
+                      minimumSize: const Size.fromHeight(48)),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ReportsScreen())),
+                  icon: const Icon(Icons.report_outlined),
+                  label: Text(context.tr('Report harassment')),
+                  style: OutlinedButton.styleFrom(
+                      foregroundColor: kText,
+                      side: const BorderSide(color: kBorder, width: 1.5),
+                      minimumSize: const Size.fromHeight(48)),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SosRecordingsScreen())),
+                  icon: const Icon(Icons.mic_none),
+                  label: Text(context.tr('SOS recordings')),
                   style: OutlinedButton.styleFrom(
                       foregroundColor: kText,
                       side: const BorderSide(color: kBorder, width: 1.5),

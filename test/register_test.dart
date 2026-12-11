@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sajilyatra/model/phone.dart';
+import 'package:sajilyatra/model/phone_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/google_auth.dart';
 import 'package:sajilyatra/view/authentication/register_screen.dart';
@@ -21,8 +21,10 @@ Future<void> fillForm(WidgetTester tester, String phone) async {
   await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), 'Kritesh');
   await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'k@x.com');
   await tester.enterText(find.widgetWithText(TextFormField, 'Phone number'), phone);
+  await tester.ensureVisible(find.text('Send OTP'));
   await tester.tap(find.text('Send OTP'));
   await tester.pump();
+  await tester.pump(); // the code is sent asynchronously
 }
 
 void main() {

@@ -27,6 +27,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '9800000000');
     await tester.tap(find.text('Send OTP'));
     await tester.pump();
+    await tester.pump(); // the number is looked up, then the code is sent
+    await tester.pump();
     expect(find.text('This number is not registered. Sign up first.'),
         findsOneWidget);
   });
@@ -37,11 +39,14 @@ void main() {
     await tester.enterText(find.byType(TextField), '9801234567');
     await tester.tap(find.text('Send OTP'));
     await tester.pump();
+    await tester.pump(); // the number is looked up, then the code is sent
+    await tester.pump();
     expect(find.textContaining('Demo SMS: your Sajil Yatra code is'),
         findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '12345'); // never a valid 6-digit code
     await tester.tap(find.text('Verify'));
+    await tester.pump();
     await tester.pump();
     expect(find.text('Wrong code. Try again.'), findsOneWidget);
     // Leave the screen so its resend timer is cancelled.
@@ -54,6 +59,7 @@ void main() {
     await tester.pump(); // let isAvailable() finish
 
     await tester.tap(find.text('Log in with fingerprint / Face ID'));
+    await tester.pump();
     await tester.pump();
     await tester.pump();
 

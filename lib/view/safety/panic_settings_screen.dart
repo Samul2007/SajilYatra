@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
@@ -9,12 +10,16 @@ import 'package:sajilyatra/repository/panic_settings.dart';
 class PanicSettingsScreen extends StatelessWidget {
   const PanicSettingsScreen({super.key});
 
-  /// Sending texts without opening any screen needs the SMS permission; ask
-  /// now, while the user is calm, not during an emergency.
-  Future<void> _askSmsPermission(BuildContext context) async {
+  /// The background service sends texts and reads the position on its own, so
+  /// both permissions are asked for now, while the user is calm, and before
+  /// the trigger is switched on (the service starts with what is granted).
+  Future<void> _askPermissions(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final note = context.tr(
-        'Without the SMS permission the alert opens your messages app instead of sending silently.');
+        'Without the SMS permission the alert cannot be sent when the app is closed.');
+    if (await Geolocator.checkPermission() == LocationPermission.denied) {
+      await Geolocator.requestPermission();
+    }
     if (!await PanicChannel.instance.requestSmsPermission()) {
       messenger.showSnackBar(SnackBar(content: Text(note)));
     }
@@ -48,18 +53,20 @@ class PanicSettingsScreen extends StatelessWidget {
                 value: s.shake,
                 activeThumbColor: kViolet,
                 title: Text(context.tr('Shake the phone hard 3 times')),
-                onChanged: (on) {
+                onChanged: (on) async {
+                  if (on) await _askPermissions(context);
                   s.setShake(on);
-                  if (on) _askSmsPermission(context);
                 },
               ),
               SwitchListTile(
                 value: s.volume,
                 activeThumbColor: kViolet,
                 title: Text(context.tr('Press a volume button twice')),
-                onChanged: (on) {
+                subtitle: Text(context.tr(
+                    'While this is on, the volume buttons do not change the volume.')),
+                onChanged: (on) async {
+                  if (on) await _askPermissions(context);
                   s.setVolume(on);
-                  if (on) _askSmsPermission(context);
                 },
               ),
               SwitchListTile(
@@ -80,7 +87,7 @@ class PanicSettingsScreen extends StatelessWidget {
                 ),
                 child: Text(
                     context.tr(
-                        'These triggers work while Sajil Yatra is open on your phone. Working in the background is not built yet. Add emergency contacts first.'),
+                        'These triggers keep working when the app is in the background. A small notification stays on and the battery drains a little faster. Add emergency contacts first.'),
                     style: const TextStyle(color: kText)),
               ),
             ],

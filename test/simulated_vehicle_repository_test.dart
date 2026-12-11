@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/repository/vehicle_repository.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/repository/vehicle_repo_impl.dart';
 
 void main() {
   test('simulated bus moves, stops at stops and stays on the route', () async {

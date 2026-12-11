@@ -1,11 +1,15 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/firebase_options.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/panic_service.dart';
+import 'package:sajilyatra/repository/overcharge_report_store.dart';
+import 'package:sajilyatra/repository/report_store.dart';
+import 'package:sajilyatra/repository/stop_safety_store.dart';
 import 'package:sajilyatra/repository/panic_settings.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/home.dart';
@@ -24,9 +28,31 @@ Future<void> main() async {
   await AccountStore.instance.load();
   await EmergencyContactsStore.instance.load();
   await PanicSettings.instance.load();
+  await ReportStore.instance.load();
+  await OverchargeReportStore.instance.load();
+  await StopSafetyStore.instance.load();
   PanicService.instance.start();
   runApp(const MyApp());
 }
+
+/// One place for the app's look, built from the tokens in app_colors.dart.
+final appTheme = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: kAccent,
+    brightness: Brightness.light,
+  ).copyWith(
+    primary: kAccent,
+    onPrimary: kOnAccent,
+    secondary: kViolet,
+    surface: kBg,
+    onSurface: kText,
+  ),
+  scaffoldBackgroundColor: kBg,
+  dialogTheme: const DialogThemeData(backgroundColor: kBg),
+  bottomSheetTheme: const BottomSheetThemeData(backgroundColor: kBg),
+  textTheme: ThemeData.light().textTheme.apply(bodyColor: kText, displayColor: kText),
+);
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -38,6 +64,7 @@ class MyApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         scaffoldMessengerKey: rootMessengerKey,
         debugShowCheckedModeBanner: false,
+        theme: appTheme,
         locale: AppLanguage.instance.locale,
         supportedLocales: const [Locale('en'), Locale('ne')],
         localizationsDelegates: const [

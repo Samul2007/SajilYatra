@@ -1,47 +1,57 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
+import 'package:sajilyatra/model/stop_safety_model.dart';
+import 'package:sajilyatra/repository/stop_safety_store.dart';
+import 'package:sajilyatra/view/tracking/widgets/stop_marker.dart';
+import 'package:sajilyatra/view/tracking/widgets/stop_sheet.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_legend.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_sheet.dart';
-import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
+import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
   /// Kept so lib/view/driver/shift_setup_screen.dart (Samul) still compiles.
   /// shortcut: this map always shows the vehicle-type icons, so it is unused.
   final bool showVehicleTypeLabels;
 
-  const LiveTrackingScreen({super.key, this.showVehicleTypeLabels = true});
+  /// When set, only this vehicle type is shown at first (the user can show
+  /// the others again from the legend).
+  final VehicleType? only;
+
+  const LiveTrackingScreen(
+      {super.key, this.showVehicleTypeLabels = true, this.only});
 
   @override
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
 }
 
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
-  static const _safeStops = [
-    Stop('Kalimati', LatLng(27.6990, 85.3000)),
-    Stop('Tripureshwor', LatLng(27.6960, 85.3152)),
-    Stop('Maitighar', LatLng(27.6960, 85.3250)),
-    Stop('Baneshwor', LatLng(27.6910, 85.3440)),
-  ];
-
   final _map = MapController();
   late final LiveTrackingViewModel _vm;
   bool _expanded = false; // true = map fills the whole screen
+  bool _mapOffline = false; // map pictures could not be downloaded
+  Timer? _offlineTimer;
 
   @override
   void initState() {
     super.initState();
     _vm = LiveTrackingViewModel()..addListener(_followSelected);
+    final only = widget.only;
+    if (only != null) {
+      _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
+    }
   }
 
   // US 4.4: while a vehicle is selected the camera stays on it.
@@ -51,14 +61,35 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     if (s != null) _map.move(s.position, _map.camera.zoom);
   }
 
+  void _showStop(Stop stop) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: kBg,
+      builder: (_) => StopSheet(stop: stop, store: StopSafetyStore.instance),
+    );
+  }
+
   void _select(BusRoute r) {
     _vm.select(r);
     final s = _vm.statuses[r];
     if (s != null) _map.move(s.position, max(_map.camera.zoom, 14));
   }
 
+  // Map tiles failed to load (no internet?). Show a notice; it clears itself
+  // after a while and comes back if tiles keep failing.
+  void _tileFailed() {
+    if (!mounted) return;
+    setState(() => _mapOffline = true);
+    _offlineTimer?.cancel();
+    _offlineTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted) setState(() => _mapOffline = false);
+    });
+  }
+
   @override
   void dispose() {
+    _offlineTimer?.cancel();
     _vm.dispose();
     _map.dispose();
     super.dispose();
@@ -74,13 +105,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             child: Stack(
               children: [
                 ListenableBuilder(
-                  listenable: _vm,
+                  listenable: Listenable.merge([_vm, StopSafetyStore.instance]),
                   builder: (context, _) => _buildMap(),
                 ),
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         CircleAvatar(
@@ -121,9 +155,39 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         ]),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    // The vehicles are simulated until a real backend exists.
+                    _Notice(
+                        icon: Icons.science_outlined,
+                        text: context.tr(
+                            'Demo data: vehicles are simulated, not real buses.')),
+                    if (_mapOffline) ...[
+                      const SizedBox(height: 6),
+                      _Notice(
+                          icon: Icons.wifi_off,
+                          text: context.tr(
+                              'Map could not load. Check your internet connection.')),
+                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const Positioned(left: 12, bottom: 28, child: SosButton()),
+                Positioned(
+                  right: 12,
+                  bottom: 124,
+                  child: FloatingActionButton.small(
+                    heroTag: 'fare-checker',
+                    backgroundColor: kBg,
+                    foregroundColor: kText,
+                    tooltip: context.tr('Fare checker'),
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const FareCheckerScreen())),
+                    child: const Icon(Icons.payments_outlined),
+                  ),
+                ),
                 Positioned(
                   right: 12,
                   bottom: 76,
@@ -196,6 +260,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           // Official OpenStreetMap tiles (needs the User-Agent below; fine for a demo, not heavy traffic).
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.example.sajilyatra.sajilyatra',
+          errorTileCallback: (_, _, _) => _tileFailed(),
         ),
         if (sel != null)
           PolylineLayer(polylines: [
@@ -206,53 +271,18 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ),
           ]),
         MarkerLayer(markers: [
-          for (final stop in _safeStops)
-            Marker(
-              point: stop.position,
-              width: 136,
-              height: 42,
-              child: Tooltip(
-                message: '${stop.name} · Stop',
-                child: Container(
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                  decoration: BoxDecoration(
-                    color: kCardActive,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: kAccent, width: 2),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black26, blurRadius: 5),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.light_mode_outlined, color: kText, size: 17),
-                      SizedBox(width: 5),
-                      Text(
-                        'Stop',
-                        style: TextStyle(
-                          color: kText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          if (sel != null)
-            for (final stop in sel.stops)
+          for (final stop in uniqueStops(_vm.routes))
+            if (!_vm.safeStopsOnly ||
+                StopSafetyStore.instance.tagsFor(stop.name).isSafe)
               Marker(
                 point: stop.position,
-                width: 14,
-                height: 14,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: kBg,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: kViolet, width: 2),
+                width: 34,
+                height: 34,
+                child: GestureDetector(
+                  onTap: () => _showStop(stop),
+                  child: StopMarker(
+                    tags: StopSafetyStore.instance.tagsFor(stop.name),
+                    evening: isEvening(DateTime.now()),
                   ),
                 ),
               ),
@@ -279,6 +309,33 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// A small pill on the map for a notice the user should not miss.
+class _Notice extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Notice({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: kAccent.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: kOnAccent),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(text,
+              style: const TextStyle(
+                  color: kOnAccent, fontSize: 12, fontWeight: FontWeight.w600)),
+        ),
+      ]),
     );
   }
 }

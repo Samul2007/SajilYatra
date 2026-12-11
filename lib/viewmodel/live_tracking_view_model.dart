@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/vehicle_status.dart';
-import 'package:sajilyatra/repository/vehicle_repository.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/vehicle_status_model.dart';
+import 'package:sajilyatra/repository/trip_share_service.dart';
+import 'package:sajilyatra/repository/vehicle_repo.dart';
+import 'package:sajilyatra/repository/vehicle_repo_impl.dart';
 
 const _distance = Distance();
 
@@ -21,13 +23,14 @@ double? nextBearing(VehicleStatus? previous, VehicleStatus now, double? last) {
 class LiveTrackingViewModel extends ChangeNotifier {
   LiveTrackingViewModel({
     List<BusRoute>? routes,
-    SimulatedVehicleRepository? repository,
+    VehicleRepository? repository,
   }) : routes = routes ?? BusRoute.all {
     final repo = repository ?? SimulatedVehicleRepository();
     for (final r in this.routes) {
       _subs.add(repo.watch(r).listen((s) {
         bearings[r] = nextBearing(statuses[r], s, bearings[r]);
         statuses[r] = s;
+        TripShareService.instance.onStatus(r, s); // keeps a shared trip up to date
         notifyListeners();
       }));
     }
@@ -52,6 +55,14 @@ class LiveTrackingViewModel extends ChangeNotifier {
   void release() {
     if (selected == null) return;
     selected = null;
+    notifyListeners();
+  }
+
+  /// Show only the stops tagged safe (US 2.4).
+  bool safeStopsOnly = false;
+
+  void toggleSafeStopsOnly() {
+    safeStopsOnly = !safeStopsOnly;
     notifyListeners();
   }
 
