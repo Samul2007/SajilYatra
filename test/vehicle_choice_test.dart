@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
 import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 

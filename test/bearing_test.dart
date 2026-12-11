@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/vehicle_status.dart';
-import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/vehicle_status_model.dart';
+import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 VehicleStatus at(double lat, double lng, double speed) => VehicleStatus(
       position: LatLng(lat, lng),

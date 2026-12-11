@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 
 /// Icon and colours that tell the three vehicle types apart (US 4.2).
 class VehicleTypeStyle {

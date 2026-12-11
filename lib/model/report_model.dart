@@ -76,3 +76,56 @@ String newReportId(DateTime now, Random random) {
   final tail = List.generate(4, (_) => letters[random.nextInt(letters.length)]);
   return 'SY-$day-${tail.join()}';
 }
+
+/// A report that a conductor charged more than the official fare (US 5.6).
+/// Kept for the admin audit (US 8.4): route, vehicle and time, plus the
+/// official fare and the amount the passenger says was charged.
+class OverchargeReport {
+  final String id;
+  final DateTime createdAt;
+  final String routeName; // "Kalanki → Koteshwor"
+  final String vehicleName;
+  final String plate;
+  final String boarding;
+  final String alighting;
+  final int officialFare; // NPR the passenger should have paid
+  final int amountCharged; // NPR the conductor asked for
+
+  const OverchargeReport({
+    required this.id,
+    required this.createdAt,
+    required this.routeName,
+    required this.vehicleName,
+    required this.plate,
+    required this.boarding,
+    required this.alighting,
+    required this.officialFare,
+    required this.amountCharged,
+  });
+
+  int get extra => amountCharged - officialFare;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'createdAt': createdAt.toIso8601String(),
+        'routeName': routeName,
+        'vehicleName': vehicleName,
+        'plate': plate,
+        'boarding': boarding,
+        'alighting': alighting,
+        'officialFare': officialFare,
+        'amountCharged': amountCharged,
+      };
+
+  factory OverchargeReport.fromJson(Map<String, dynamic> m) => OverchargeReport(
+        id: m['id'] as String,
+        createdAt: DateTime.parse(m['createdAt'] as String),
+        routeName: m['routeName'] as String,
+        vehicleName: m['vehicleName'] as String,
+        plate: m['plate'] as String,
+        boarding: m['boarding'] as String,
+        alighting: m['alighting'] as String,
+        officialFare: m['officialFare'] as int,
+        amountCharged: m['amountCharged'] as int,
+      );
+}

@@ -1,4 +1,4 @@
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 
 enum Lighting {
   poor('Poorly lit'),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
 import 'package:sajilyatra/view/widgets/vehicle_banner.dart';
 

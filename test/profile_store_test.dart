@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sajilyatra/model/profile.dart';
+import 'package:sajilyatra/model/profile_model.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/shift/shift_screen.dart';
 

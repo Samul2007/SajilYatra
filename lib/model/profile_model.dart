@@ -8,13 +8,19 @@ enum VerificationStatus {
   final String label;
 }
 
-/// The four profile types, in the order they are shown.
+/// The five profile types, in the order they are shown.
 const profileRoles = [
   'Commuter',
   'Student',
   'Senior Citizen',
+  'Person with disability',
   'Conductor / Driver',
 ];
 
 /// These profiles must upload an ID photo; Commuter needs none.
-const rolesNeedingId = {'Student', 'Senior Citizen', 'Conductor / Driver'};
+const rolesNeedingId = {
+  'Student',
+  'Senior Citizen',
+  'Person with disability',
+  'Conductor / Driver',
+};

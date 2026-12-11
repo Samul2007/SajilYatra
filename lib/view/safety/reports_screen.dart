@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/report.dart';
+import 'package:sajilyatra/model/report_model.dart';
 import 'package:sajilyatra/repository/report_sharing.dart';
 import 'package:sajilyatra/repository/report_store.dart';
 import 'package:sajilyatra/repository/sos_service.dart';

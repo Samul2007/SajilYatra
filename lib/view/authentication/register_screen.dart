@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/phone.dart';
-import 'package:sajilyatra/model/profile.dart';
+import 'package:sajilyatra/model/phone_model.dart';
+import 'package:sajilyatra/model/profile_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/google_auth.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
@@ -12,7 +12,6 @@ import 'package:sajilyatra/view/authentication/login_screen.dart';
 import 'package:sajilyatra/view/authentication/widgets/otp_step.dart';
 import 'package:sajilyatra/view/home.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
-import 'package:sajilyatra/view/shift/shift_screen.dart';
 import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 
 /// Sign up with a name and a mobile number; the account is only created once
@@ -71,7 +70,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await AccountStore.instance.register(
         name: _name.text.trim(),
         phone: _phone.text.trim(),
-        email: _email.text.trim());
+        email: _email.text.trim(),
+        role: widget.role);
     await _finish(_name.text.trim());
   }
 
@@ -81,7 +81,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final google = await (widget.googleAuth ?? GoogleAuth()).signIn();
       if (google == null || !mounted) return; // the user closed the page
       await AccountStore.instance
-          .signInWithGoogle(name: google.name, email: google.email);
+          .signInWithGoogle(
+              name: google.name, email: google.email, role: widget.role);
       await _finish(google.name);
     } catch (e) {
       debugPrint('Google sign-in failed: $e'); // the real reason, for the debug console
@@ -254,20 +255,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               context.tr('Apple'), Icons.apple, _appleSignUp),
                         ],
                       ),
+                      // Drivers and conductors need a real account: no guest button.
+                      if (widget.role != 'Conductor / Driver') ...[
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
                         height: 54,
                         child: OutlinedButton(
-                          // TODO: drivers will need a real account; guests only get the map.
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    widget.role == 'Conductor / Driver'
-                                        ? const ShiftScreen()
-                                        : const VehicleChoiceScreen()),
-                          ),
+                          onPressed: () async {
+                            // Remember the profile type the guest picked, so
+                            // the fare checker can apply its concession.
+                            await ProfileStore.instance.setRole(widget.role);
+                            if (!context.mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const VehicleChoiceScreen()),
+                            );
+                          },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: kText,
                             side: const BorderSide(color: kBorder, width: 1.5),
@@ -279,6 +284,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   fontSize: 16, fontWeight: FontWeight.w600)),
                         ),
                       ),
+                      ],
                     ],
                   ),
                 ),

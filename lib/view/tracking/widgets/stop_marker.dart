@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/stop_safety.dart';
+import 'package:sajilyatra/model/stop_safety_model.dart';
 
 /// A stop on the map. After 7 PM the safe ones stand out with a shield and
 /// the others fade back, so a late-evening rider can pick where to wait.

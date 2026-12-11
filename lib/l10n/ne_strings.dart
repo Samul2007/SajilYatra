@@ -46,6 +46,84 @@ const neStrings = <String, String>{
   'Welcome aboard, {}!': 'स्वागत छ, {}!',
   'Sign in': 'साइन इन',
   'Welcome back': 'फेरि स्वागत छ',
+  'Fare checker': 'भाडा जाँच',
+  'Fare for each leg': 'प्रत्येक चरणको भाडा',
+  'Leg {}': 'चरण {}',
+  'Add a leg (change vehicle)': 'चरण थप्नुहोस् (सवारी फेर्नुहोस्)',
+  'Remove this leg': 'यो चरण हटाउनुहोस्',
+  'This leg starts at a different stop than the last one ended.':
+      'यो चरण अघिल्लो चरण सकिएको स्टपभन्दा फरक स्टपबाट सुरु हुन्छ।',
+  'Total trip fare': 'यात्राको कुल भाडा',
+  'You save Rs {} (full fare Rs {})': 'तपाईंले रु {} बचाउनुभयो (पूरा भाडा रु {})',
+  'Trip with several vehicles': 'धेरै सवारी चढ्ने यात्रा',
+  'Fare notice': 'भाडा सूचना',
+  'Issued by': 'जारी गर्ने निकाय',
+  'Rates checked on': 'दर जाँचिएको मिति',
+  'Source': 'स्रोत',
+  'Pinch to zoom, drag to move.': 'जुम गर्न औंलाले तान्नुहोस्, सार्न तान्नुहोस्।',
+  'Bagmati Province government (fare notice)': 'बागमती प्रदेश सरकार (भाडा सूचना)',
+  'Kathmandu Valley public vehicle fares': 'काठमाडौँ उपत्यकाको सार्वजनिक सवारी भाडा',
+  'Fare for one ride, in rupees': 'एक पटकको यात्राको भाडा, रुपैयाँमा',
+  'Fare (Rs)': 'भाडा (रु)',
+  '{} to {} km': '{} देखि {} कि.मि.',
+  'Concessions': 'छुटहरू',
+  'Check the latest notice before relying on these rates. Rates and concessions can change.':
+      'यी दरमा भरोसा गर्नुअघि पछिल्लो सूचना जाँच गर्नुहोस्। दर र छुट परिवर्तन हुन सक्छन्।',
+  'Read the fare notice': 'भाडा सूचना पढ्नुहोस्',
+
+  'Sending the code...': 'कोड पठाइँदैछ...',
+  'We sent a 6-digit code to {} by SMS.': 'हामीले {} मा SMS बाट ६ अङ्कको कोड पठायौं।',
+  'Your ID is being checked. The {}% {} concession starts once it is verified.':
+      'तपाईंको परिचयपत्र जाँच हुँदैछ। प्रमाणित भएपछि {}% {} छुट सुरु हुन्छ।',
+  'Your ID was rejected. Upload it again to get the {}% {} concession.':
+      'तपाईंको परिचयपत्र अस्वीकृत भयो। {}% {} छुट पाउन फेरि अपलोड गर्नुहोस्।',
+  'Upload your ID to get the {}% {} concession.':
+      '{}% {} छुट पाउन आफ्नो परिचयपत्र अपलोड गर्नुहोस्।',
+  'Open profile': 'प्रोफाइल खोल्नुहोस्',
+
+  'Report overcharging': 'बढी भाडा लिएको उजुरी',
+  'Report saved': 'उजुरी सुरक्षित भयो',
+  'Your overcharge report is saved. Your report ID is {}.':
+      'तपाईंको बढी भाडाको उजुरी सुरक्षित भयो। तपाईंको उजुरी आईडी {} हो।',
+  'Trip': 'यात्रा',
+  'Official fare': 'आधिकारिक भाडा',
+  'Amount the conductor charged (Rs)': 'कन्डक्टरले लिएको रकम (रु)',
+  'Enter the amount you were charged.': 'तपाईंसँग लिइएको रकम हाल्नुहोस्।',
+  'That is not more than the official fare.': 'यो आधिकारिक भाडाभन्दा बढी होइन।',
+  'The report records the route, the vehicle and the time, so the committee can audit it.':
+      'उजुरीमा मार्ग, सवारी र समय रेकर्ड हुन्छ, ताकि समितिले जाँच गर्न सकोस्।',
+  'My overcharge reports': 'मेरा बढी भाडाका उजुरी',
+  'Charged Rs {} instead of Rs {}': 'रु {} लिइयो (आधिकारिक रु {})',
+  'Charged more? Report it': 'बढी लिइयो? उजुरी गर्नुहोस्',
+
+  'Boarding stop': 'चढ्ने स्टप',
+  'Alighting stop': 'ओर्लने स्टप',
+  'Distance': 'दूरी',
+  'Fare slab': 'भाडा दायरा',
+  'Up to {} km': 'अधिकतम {} कि.मि.',
+  'Over {} km': '{} कि.मि. भन्दा बढी',
+  'Full fare': 'पूरा भाडा',
+  'Concession': 'छुट',
+  'You pay': 'तपाईंले तिर्नुपर्ने',
+  'View rule': 'नियम हेर्नुहोस्',
+  'Choose two different stops.': 'फरक-फरक दुई स्टप छान्नुहोस्।',
+  'Student discount ({}%)': 'विद्यार्थी छुट ({}%)',
+  'Only verified student profiles can use this.':
+      'प्रमाणित विद्यार्थी प्रोफाइलले मात्र यो प्रयोग गर्न सक्छन्।',
+  'Show your valid student ID card to the conductor.':
+      'कन्डक्टरलाई आफ्नो मान्य विद्यार्थी परिचयपत्र देखाउनुहोस्।',
+  '{} concession applied: {}% off': '{} छुट लागू भयो: {}% कम',
+  'Valley fare table from the Bagmati Province government. Check the latest notice before relying on it.':
+      'उपत्यकाको भाडा तालिका बागमती प्रदेश सरकारबाट। भरोसा गर्नुअघि पछिल्लो सूचना जाँच गर्नुहोस्।',
+  'Person with disability': 'अपाङ्गता भएका व्यक्ति',
+  'Eligible for disability fare concession': 'अपाङ्गता भएकाका लागि भाडा छुट पाइन्छ',
+  'Students get 45% off the fare, by a Department of Transport Management directive. Show your valid student ID card to the conductor.':
+      'यातायात व्यवस्था विभागको निर्देशन अनुसार विद्यार्थीले भाडामा ४५% छुट पाउँछन्। कन्डक्टरलाई आफ्नो मान्य विद्यार्थी परिचयपत्र देखाउनुहोस्।',
+  'Senior citizens get 50% off the fare under the Senior Citizens Act. Show your citizenship card or another government ID to the conductor.':
+      'ज्येष्ठ नागरिक ऐन अनुसार ज्येष्ठ नागरिकले भाडामा ५०% छुट पाउँछन्। कन्डक्टरलाई आफ्नो नागरिकता वा अन्य सरकारी परिचयपत्र देखाउनुहोस्।',
+  'Persons with disabilities get 50% off the fare under the Rights of Persons with Disabilities Act. Show your disability ID card to the conductor.':
+      'अपाङ्गता भएका व्यक्तिको अधिकारसम्बन्धी ऐन अनुसार उनीहरूले भाडामा ५०% छुट पाउँछन्। कन्डक्टरलाई आफ्नो अपाङ्गता परिचयपत्र देखाउनुहोस्।',
+
   'Choose your vehicle': 'आफ्नो सवारी छान्नुहोस्',
   'The map will show only this type. You can change it later.':
       'नक्सामा यही प्रकार मात्र देखिनेछ। पछि परिवर्तन गर्न सकिन्छ।',

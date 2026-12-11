@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:share_plus/share_plus.dart';
-import 'package:sajilyatra/model/report.dart';
+import 'package:sajilyatra/model/report_model.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
 
 /// The text that goes to the authorities. Always English so any office can read it.

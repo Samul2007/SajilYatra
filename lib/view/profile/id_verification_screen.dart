@@ -6,7 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/profile.dart';
+import 'package:sajilyatra/model/profile_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/view/safety/emergency_contacts_screen.dart';
 import 'package:sajilyatra/view/safety/panic_settings_screen.dart';

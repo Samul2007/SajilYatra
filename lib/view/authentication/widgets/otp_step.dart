@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
+import 'package:sajilyatra/repository/otp_repo.dart';
 import 'package:sajilyatra/repository/otp_service.dart';
 
 /// "Enter the code we sent you": sends a code to [phone] when it appears, and
@@ -13,6 +14,7 @@ class OtpStep extends StatefulWidget {
   final Future<void> Function() onVerified;
   final VoidCallback onChangeNumber;
   final String? message; // a translation key shown as a notice, e.g. fingerprint fallback
+  final OtpProvider? provider; // tests pass a fake one
 
   const OtpStep({
     super.key,
@@ -20,6 +22,7 @@ class OtpStep extends StatefulWidget {
     required this.onVerified,
     required this.onChangeNumber,
     this.message,
+    this.provider,
   });
 
   @override
@@ -28,9 +31,10 @@ class OtpStep extends StatefulWidget {
 
 class _OtpStepState extends State<OtpStep> {
   final _otp = TextEditingController();
-  final _service = OtpService.instance;
+  late final OtpProvider _provider = widget.provider ?? OtpProvider.current();
 
-  String? _demoCode; // shown as a "demo SMS" because there is no SMS gateway
+  bool _sent = false; // a code has been sent (or is being sent)
+  String? _demoCode; // set when the code could not be texted, so it is shown on screen
   String? _error; // a key into the translation table
   int _wait = 0; // seconds until "Resend code" works
   Timer? _timer;
@@ -48,22 +52,30 @@ class _OtpStepState extends State<OtpStep> {
     super.dispose();
   }
 
-  void _sendCode() {
+  Future<void> _sendCode() async {
     _timer?.cancel();
     setState(() {
-      _demoCode = _service.send(widget.phone);
+      _sent = false;
+      _demoCode = null;
       _error = null;
       _otp.clear();
-      _wait = _service.resendWaitSeconds;
+    });
+    final demo = await _provider.send(widget.phone);
+    if (!mounted) return;
+    setState(() {
+      _sent = true;
+      _demoCode = demo;
+      _wait = _provider.resendWaitSeconds;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _wait = _service.resendWaitSeconds);
+      if (mounted) setState(() => _wait = _provider.resendWaitSeconds);
     });
   }
 
   Future<void> _verify() async {
-    final result = _service.verify(widget.phone, _otp.text.trim());
+    final result = await _provider.verify(widget.phone, _otp.text.trim());
     if (result == OtpResult.ok) return widget.onVerified();
+    if (!mounted) return;
     setState(() => _error = switch (result) {
           OtpResult.wrong => 'Wrong code. Try again.',
           OtpResult.expired => 'This code has expired. Request a new one.',
@@ -86,9 +98,13 @@ class _OtpStepState extends State<OtpStep> {
             border: Border.all(color: kAccent, width: 1.5),
           ),
           child: Text(
-              context.tr(
-                  'Demo SMS: your Sajil Yatra code is {} (valid for 5 minutes)',
-                  [_demoCode ?? '']),
+              !_sent
+                  ? context.tr('Sending the code...')
+                  : _demoCode == null
+                      ? context.tr('We sent a 6-digit code to {} by SMS.', [widget.phone])
+                      : context.tr(
+                          'Demo SMS: your Sajil Yatra code is {} (valid for 5 minutes)',
+                          [_demoCode!]),
               style:
                   const TextStyle(color: kText, fontWeight: FontWeight.w600)),
         ),

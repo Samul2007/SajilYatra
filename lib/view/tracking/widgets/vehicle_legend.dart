@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
-import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
+import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 /// Bottom panel shown when no vehicle is selected: explains the icons and
 /// lets the user filter the map by vehicle type.

@@ -2,24 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:sajilyatra/repository/evidence_repo.dart';
+import 'package:sajilyatra/repository/evidence_repo_impl.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:sajilyatra/model/sos_recording.dart';
+import 'package:sajilyatra/model/sos_recording_model.dart';
 import 'package:sajilyatra/repository/panic_channel.dart';
 
-/// Sends a recording to secure cloud storage. shortcut: [NoEvidenceUploader]
-/// uploads nothing, so recordings stay on the phone. To upload for real, write
-/// a Firebase Storage version of [upload] (path `sos/{userId}/{id}/...`, with
-/// rules that let only that user, and authorised responders, read it) and give
-/// it to [SosRecorder.uploadPending].
-abstract class EvidenceUploader {
-  /// True once every file of [recording] is safely uploaded.
-  Future<bool> upload(SosRecording recording);
-}
-
-class NoEvidenceUploader implements EvidenceUploader {
-  @override
-  Future<bool> upload(SosRecording recording) async => false;
-}
 
 /// Records audio and the GPS position while an SOS is active (US 2.6). The
 /// Android service does the recording, so it carries on when the user leaves

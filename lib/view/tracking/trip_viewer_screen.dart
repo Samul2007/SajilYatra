@@ -3,9 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/trip_share.dart';
+import 'package:sajilyatra/model/trip_share_model.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
-import 'package:sajilyatra/repository/trip_share_repository.dart';
+import 'package:sajilyatra/repository/trip_share_repo.dart';
 
 /// A preview of what family sees when they follow the ride (US 2.3).
 /// The real thing will be a web page that reads the same data; this lets the

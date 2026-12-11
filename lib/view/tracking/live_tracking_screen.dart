@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
-import 'package:sajilyatra/model/stop_safety.dart';
+import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/stop_safety_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_sheet.dart';
@@ -13,12 +14,12 @@ import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_legend.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_sheet.dart';
-import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
+import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
   /// Kept so lib/view/driver/shift_setup_screen.dart (Samul) still compiles.
@@ -172,6 +173,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   ),
                 ),
                 const Positioned(left: 12, bottom: 28, child: SosButton()),
+                Positioned(
+                  right: 12,
+                  bottom: 124,
+                  child: FloatingActionButton.small(
+                    heroTag: 'fare-checker',
+                    backgroundColor: kBg,
+                    foregroundColor: kText,
+                    tooltip: context.tr('Fare checker'),
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const FareCheckerScreen())),
+                    child: const Icon(Icons.payments_outlined),
+                  ),
+                ),
                 Positioned(
                   right: 12,
                   bottom: 76,

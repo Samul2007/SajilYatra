@@ -69,7 +69,11 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
 
               const SizedBox(height: 12),
 
-              // Role options
+              // Role options (scrolls on short phones)
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
               RoleCard(
                 icon: Icons.directions_bus_outlined,
                 title: context.tr('Commuter'),
@@ -107,6 +111,18 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               ),
               const SizedBox(height: 12),
               RoleCard(
+                icon: Icons.accessible_outlined,
+                title: context.tr('Person with disability'),
+                subtitle: context.tr('Eligible for disability fare concession'),
+                isSelected: selectedRole == 'Person with disability',
+                onTap: () {
+                  setState(() {
+                    selectedRole = 'Person with disability';
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              RoleCard(
                 icon: Icons.badge_outlined,
                 title: context.tr('Conductor / Driver'),
                 subtitle: context.tr('Share live vehicle location and manage routes'),
@@ -118,7 +134,10 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                 },
               ),
 
-              const Spacer(),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
 
               // Continue button
               SizedBox(

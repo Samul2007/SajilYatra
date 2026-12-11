@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sajilyatra/model/stop_safety.dart';
+import 'package:sajilyatra/model/stop_safety_model.dart';
 
 /// Lighting and crowd tags for each stop, updated by the user's ratings.
 ///

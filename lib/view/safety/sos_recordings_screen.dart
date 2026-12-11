@@ -3,7 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/sos_recording.dart';
+import 'package:sajilyatra/model/sos_recording_model.dart';
 import 'package:sajilyatra/repository/sos_recorder.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
 

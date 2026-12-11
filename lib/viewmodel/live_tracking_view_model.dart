@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/vehicle_status.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/repository/trip_share_service.dart';
-import 'package:sajilyatra/repository/vehicle_repository.dart';
+import 'package:sajilyatra/repository/vehicle_repo.dart';
+import 'package:sajilyatra/repository/vehicle_repo_impl.dart';
 
 const _distance = Distance();
 
@@ -22,7 +23,7 @@ double? nextBearing(VehicleStatus? previous, VehicleStatus now, double? last) {
 class LiveTrackingViewModel extends ChangeNotifier {
   LiveTrackingViewModel({
     List<BusRoute>? routes,
-    SimulatedVehicleRepository? repository,
+    VehicleRepository? repository,
   }) : routes = routes ?? BusRoute.all {
     final repo = repository ?? SimulatedVehicleRepository();
     for (final r in this.routes) {

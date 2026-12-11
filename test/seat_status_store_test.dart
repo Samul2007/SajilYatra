@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/seat_status.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/seat_status_model.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
 
 void main() {

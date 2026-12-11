@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/seat_status.dart';
-import 'package:sajilyatra/model/vehicle_status.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/seat_status_model.dart';
+import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/view/safety/report_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/stat_card.dart';
 import 'package:sajilyatra/view/tracking/widgets/trip_actions.dart';

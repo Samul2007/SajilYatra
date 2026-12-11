@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/stop_safety.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/stop_safety_store.dart';
 
 /// A stop's tags, and a way to rate it (US 2.4). Ratings move the tags.

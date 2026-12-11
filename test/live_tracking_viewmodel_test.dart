@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/viewmodel/live_tracking_viewmodel.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 void main() {
   test('select locks onto a vehicle and release frees the camera', () {

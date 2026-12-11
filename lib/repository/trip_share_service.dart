@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
-import 'package:sajilyatra/model/bus_route.dart';
-import 'package:sajilyatra/model/trip_share.dart';
-import 'package:sajilyatra/model/vehicle_status.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/trip_share_model.dart';
+import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
-import 'package:sajilyatra/repository/trip_share_repository.dart';
+import 'package:sajilyatra/repository/trip_share_repo.dart';
+import 'package:sajilyatra/repository/trip_share_repo_impl.dart';
 
 /// Track My Ride (US 2.3): the vehicle the user boarded, and the trip they
 /// share with family. While sharing, the vehicle's position and ETA are

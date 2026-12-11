@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sajilyatra/model/report.dart';
+import 'package:sajilyatra/model/report_model.dart';
 
 /// The user's harassment reports, saved on the phone. shortcut: nothing is
 /// sent to a server, so a report only reaches the authorities when the user

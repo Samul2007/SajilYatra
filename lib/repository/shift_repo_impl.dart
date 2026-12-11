@@ -1,20 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:sajilyatra/model/shift.dart';
-
-abstract class ShiftRepository {
-  /// Makes sure GPS is on and permitted. Returns an error message, or null if OK.
-  Future<String?> prepare();
-
-  /// Live positions of this phone. On Android keeps running in the
-  /// background through a foreground notification.
-  Stream<BroadcastPoint> watchPoints();
-
-  /// Sends one position to passengers.
-  void broadcast(Shift shift, BroadcastPoint point);
-}
+import 'package:sajilyatra/l10n/app_language.dart';
+import 'package:sajilyatra/model/shift_model.dart';
+import 'package:sajilyatra/repository/shift_repo.dart';
 
 /// Real phone GPS. The broadcast only stores points in memory because there is
 /// no backend yet; swap [broadcast] for an API / Firebase call later.
