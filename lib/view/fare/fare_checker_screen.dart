@@ -75,9 +75,19 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
         final auto = automaticConcession(_profile.role, verified: _verified);
         final concession = auto ??
             (_student && _canUseStudent ? Concession.student : null);
-        final same = _from == _to;
-        final quote =
-            same ? null : calculateFare(_route, _from, _to, concession: concession);
+        final manualKm = double.tryParse(_distanceController.text.trim());
+        final validManualKm = manualKm != null &&
+            manualKm.isFinite &&
+            manualKm > 0;
+        final same = !_useDistanceInput && _from == _to;
+        final quote = _useDistanceInput
+            ? validManualKm
+                ? FareQuote(manualKm, _route.type,
+                    slabFor(_route.type, manualKm), concession)
+                : null
+            : same
+                ? null
+                : calculateFare(_route, _from, _to, concession: concession);
         return Scaffold(
           backgroundColor: kBg,
           appBar: AppBar(
@@ -159,7 +169,10 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
                 if (auto != null) _autoNote(auto) else _unverifiedNote(),
                 const SizedBox(height: 20),
                 if (quote == null)
-                  Text(context.tr('Choose two different stops.'),
+                  Text(
+                      context.tr(_useDistanceInput
+                          ? 'Enter a distance greater than 0 km.'
+                          : 'Choose two different stops.'),
                       style: const TextStyle(color: kMuted))
                 else
                   _result(quote),
