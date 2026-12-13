@@ -5,12 +5,10 @@ import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/fare_model.dart';
 import 'package:sajilyatra/model/profile_model.dart';
-import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/fare/gazette_screen.dart';
 import 'package:sajilyatra/view/fare/overcharge_report_screen.dart';
 import 'package:sajilyatra/view/fare/trip_fare_screen.dart';
-import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 
 /// Works out the official fare for a ride (US 5.1), with the student discount
 /// (US 5.2) and the senior / disability concession (US 5.3). Open to guests.
@@ -29,16 +27,7 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
   BusRoute _route = BusRoute.all.first;
   int _from = 0;
   late int _to = _route.stops.length - 1;
-  bool _student = false; // the student discount toggle
   bool _useDistanceInput = false;
-
-  bool get _guest => widget.isGuest ?? !AccountStore.instance.loggedIn;
-
-  // shortcut: for now a guest gets the concession for the profile type they
-  // picked, with no ID check. Later only signed-in, verified profiles should
-  // (US 5.2 / 5.3): delete `_guest ||` below when that is decided.
-  bool get _verified => _guest || _profile.status == VerificationStatus.verified;
-  bool get _canUseStudent => _profile.role == 'Student' && _verified;
 
   @override
   void dispose() {
@@ -72,9 +61,8 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
     return ListenableBuilder(
       listenable: _profile,
       builder: (context, _) {
-        final auto = automaticConcession(_profile.role, verified: _verified);
-        final concession = auto ??
-            (_student && _canUseStudent ? Concession.student : null);
+        final auto = automaticConcession(_profile.role, verified: true);
+        final concession = auto;
         final manualKm = double.tryParse(_distanceController.text.trim());
         final validManualKm = manualKm != null &&
             manualKm.isFinite &&
@@ -151,6 +139,7 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
                     key: const Key('distance-km'),
                     controller: _distanceController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
                     decoration: _box().copyWith(
                       labelText: 'Distance in kilometers',
                       hintText: 'e.g. 7.5',
@@ -165,8 +154,7 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
                 _stopPicker('to', _to, (i) => setState(() => _to = i)),
                 ],
                 const SizedBox(height: 20),
-                _studentToggle(),
-                if (auto != null) _autoNote(auto) else _unverifiedNote(),
+                if (auto != null) _autoNote(auto),
                 const SizedBox(height: 20),
                 if (quote == null)
                   Text(
@@ -233,46 +221,12 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
         onChanged: (i) => i == null ? null : onChanged(i),
       );
 
-  // US 5.2: only a verified student can switch it on.
-  Widget _studentToggle() {
-    // Material (not a coloured box) so the switch row's ink shows.
-    return Material(
-      color: kCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: kBorder, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SwitchListTile(
-            key: const Key('student-toggle'),
-            value: _student && _canUseStudent,
-            onChanged: _canUseStudent ? (v) => setState(() => _student = v) : null,
-            title: Text(context.tr('Student discount ({}%)', [Concession.student.percent]),
-                style: const TextStyle(color: kText, fontWeight: FontWeight.w600)),
-            activeThumbColor: kViolet,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Text(
-              _canUseStudent
-                  ? context.tr('Show your valid student ID card to the conductor.')
-                  : context.tr('Only verified student profiles can use this.'),
-              style: const TextStyle(color: kMuted, fontSize: 12, height: 1.4),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // US 5.3: the rate used, and a way to read the rule behind it.
   Widget _autoNote(Concession c) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Row(
           children: [
-            const Icon(Icons.verified_outlined, color: kViolet, size: 20),
+            const Icon(Icons.local_offer_outlined, color: kViolet, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -283,42 +237,6 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
           ],
         ),
       );
-
-  // Senior / disability profiles whose ID is not verified yet pay the full
-  // fare, so say why and how to fix it instead of silently showing no discount.
-  Widget _unverifiedNote() {
-    final c = _profile.role == 'Senior Citizen'
-        ? Concession.senior
-        : _profile.role == 'Person with disability'
-            ? Concession.disability
-            : null;
-    if (c == null || _verified) return const SizedBox.shrink();
-    final text = switch (_profile.status) {
-      VerificationStatus.pending =>
-        'Your ID is being checked. The {}% {} concession starts once it is verified.',
-      VerificationStatus.rejected =>
-        'Your ID was rejected. Upload it again to get the {}% {} concession.',
-      _ => 'Upload your ID to get the {}% {} concession.',
-    };
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.tr(text, [c.percent, context.tr(c.label)]),
-              key: const Key('unverified-note'),
-              style: const TextStyle(color: kText, height: 1.4)),
-          TextButton(
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const IdVerificationScreen())),
-            child: Text(context.tr('Open profile')),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _result(FareQuote q) {
     final c = q.concession;

@@ -60,11 +60,18 @@ enum Concession {
   int get percent => (rate * 100).round();
 }
 
-/// The concession a verified profile gets automatically, if any. Students are
-/// not here: they turn theirs on themselves (US 5.2).
+/// The concession applied automatically from the selected profile role.
+// `verified` stays in the API for existing callers; the offline estimate
+// follows the selected user role immediately.
+// ignore: unused_parameter
 Concession? automaticConcession(String role, {required bool verified}) {
-  if (!verified) return null;
+  final eligibleRole = role == 'Student' ||
+      role == 'Senior Citizen' ||
+      role == 'Person with disability';
+  if (!eligibleRole) return null;
   switch (role) {
+    case 'Student':
+      return Concession.student;
     case 'Senior Citizen':
       return Concession.senior;
     case 'Person with disability':
