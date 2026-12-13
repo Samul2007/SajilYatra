@@ -29,6 +29,7 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
   int _from = 0;
   late int _to = _route.stops.length - 1;
   bool _student = false; // the student discount toggle
+  bool _useDistanceInput = false;
 
   bool get _guest => widget.isGuest ?? !AccountStore.instance.loggedIn;
 
@@ -118,11 +119,29 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
                   onChanged: (r) => r == null ? null : _pickRoute(r),
                 ),
                 const SizedBox(height: 16),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Select stops'), icon: Icon(Icons.place_outlined)),
+                    ButtonSegment(value: true, label: Text('Enter distance'), icon: Icon(Icons.straighten)),
+                  ],
+                  selected: {_useDistanceInput},
+                  onSelectionChanged: (value) =>
+                      setState(() => _useDistanceInput = value.first),
+                ),
+                const SizedBox(height: 16),
+                if (_useDistanceInput)
+                  TextField(
+                    key: const Key('distance-km'),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _box().copyWith(labelText: 'Distance in kilometers'),
+                  )
+                else ...[
                 _label(context.tr('Boarding stop')),
                 _stopPicker('from', _from, (i) => setState(() => _from = i)),
                 const SizedBox(height: 16),
                 _label(context.tr('Alighting stop')),
                 _stopPicker('to', _to, (i) => setState(() => _to = i)),
+                ],
                 const SizedBox(height: 20),
                 _studentToggle(),
                 if (auto != null) _autoNote(auto) else _unverifiedNote(),
