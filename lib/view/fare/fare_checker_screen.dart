@@ -24,6 +24,7 @@ class FareCheckerScreen extends StatefulWidget {
 }
 
 class _FareCheckerScreenState extends State<FareCheckerScreen> {
+  final TextEditingController _distanceController = TextEditingController();
   late final ProfileStore _profile = widget.profile ?? ProfileStore.instance;
   BusRoute _route = BusRoute.all.first;
   int _from = 0;
@@ -38,6 +39,12 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
   // (US 5.2 / 5.3): delete `_guest ||` below when that is decided.
   bool get _verified => _guest || _profile.status == VerificationStatus.verified;
   bool get _canUseStudent => _profile.role == 'Student' && _verified;
+
+  @override
+  void dispose() {
+    _distanceController.dispose();
+    super.dispose();
+  }
 
   void _pickRoute(BusRoute r) => setState(() {
         _route = r;
@@ -132,8 +139,13 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
                 if (_useDistanceInput)
                   TextField(
                     key: const Key('distance-km'),
+                    controller: _distanceController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _box().copyWith(labelText: 'Distance in kilometers'),
+                    decoration: _box().copyWith(
+                      labelText: 'Distance in kilometers',
+                      hintText: 'e.g. 7.5',
+                      helperText: 'Enter the one-way distance in kilometers.',
+                    ),
                   )
                 else ...[
                 _label(context.tr('Boarding stop')),
