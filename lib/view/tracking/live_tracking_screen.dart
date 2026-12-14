@@ -6,6 +6,7 @@ import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
 import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/stop_safety_store.dart';
+import 'package:sajilyatra/repository/sos_service.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_sheet.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
@@ -42,6 +43,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   late final LiveTrackingViewModel _vm;
   bool _expanded = false; // true = map fills the whole screen
   bool _mapOffline = false; // map pictures could not be downloaded
+  bool _findingStops = false;
   Timer? _offlineTimer;
 
   @override
@@ -67,6 +69,101 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       isScrollControlled: true,
       backgroundColor: kBg,
       builder: (_) => StopSheet(stop: stop, store: StopSafetyStore.instance),
+    );
+  }
+
+  Future<void> _findNearbyStops() async {
+    if (_findingStops) return;
+    setState(() => _findingStops = true);
+    final position = await SosService().currentPosition();
+    if (!mounted) return;
+    setState(() => _findingStops = false);
+    if (position == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('Turn on location to find nearby stops.'))),
+      );
+      return;
+    }
+
+    const distance = Distance();
+    final nearby = uniqueStops(_vm.routes)
+        .map((stop) => (
+              stop: stop,
+              km: distance.as(LengthUnit.Kilometer, position, stop.position),
+            ))
+        .toList()
+      ..sort((a, b) => a.km.compareTo(b.km));
+
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: kBg,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: kBorder,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(context.tr('Nearby stops'),
+                  style: const TextStyle(
+                      color: kText, fontSize: 20, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(context.tr('Closest stops, ordered by distance'),
+                  style: const TextStyle(color: kMuted)),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: nearby.length,
+                  separatorBuilder: (_, _) => const Divider(color: kBorder),
+                  itemBuilder: (context, index) {
+                    final item = nearby[index];
+                    final safe = StopSafetyStore.instance
+                        .tagsFor(item.stop.name)
+                        .isSafe;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        safe ? Icons.shield_outlined : Icons.place_outlined,
+                        color: safe ? kViolet : kMuted,
+                      ),
+                      title: Text(item.stop.name,
+                          style: const TextStyle(
+                              color: kText, fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        '${item.km.toStringAsFixed(1)} km away${safe ? ' · ${context.tr('Safe stop')}' : ''}',
+                        style: const TextStyle(color: kMuted),
+                      ),
+                      trailing: const Icon(Icons.chevron_right, color: kMuted),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _map.move(item.stop.position, 15);
+                        _showStop(item.stop);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -173,6 +270,24 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   ),
                 ),
                 const Positioned(left: 12, bottom: 28, child: SosButton()),
+                Positioned(
+                  right: 12,
+                  bottom: 172,
+                  child: FloatingActionButton.small(
+                    heroTag: 'nearby-stops',
+                    backgroundColor: kBg,
+                    foregroundColor: kText,
+                    tooltip: context.tr('Find nearby stops'),
+                    onPressed: _findingStops ? null : _findNearbyStops,
+                    child: _findingStops
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.near_me_outlined),
+                  ),
+                ),
                 Positioned(
                   right: 12,
                   bottom: 124,
