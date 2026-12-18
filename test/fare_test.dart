@@ -57,12 +57,13 @@ void main() {
       expect(FareQuote(7, VehicleType.microbus, slab, null).payable, 33);
     });
 
-    test('only verified senior and disability profiles get it automatically', () {
+    test('the profile picked decides the concession automatically', () {
       expect(automaticConcession('Senior Citizen', verified: true), Concession.senior);
       expect(automaticConcession('Person with disability', verified: true),
           Concession.disability);
-      expect(automaticConcession('Senior Citizen', verified: false), isNull);
-      expect(automaticConcession('Student', verified: true), isNull); // a toggle, not automatic
+      expect(automaticConcession('Student', verified: true), Concession.student);
+      // The team's current rule: the picked profile counts at once, no ID check.
+      expect(automaticConcession('Senior Citizen', verified: false), Concession.senior);
       expect(automaticConcession('Commuter', verified: true), isNull);
     });
 
@@ -83,34 +84,19 @@ void main() {
         t.pumpWidget(
         MaterialApp(home: FareCheckerScreen(profile: p, isGuest: guest)));
 
-    testWidgets('a commuter sees the fare and a locked student toggle',
-        (t) async {
+    testWidgets('a commuter sees the fare with no concession', (t) async {
       await open(t, profile('Commuter', VerificationStatus.notSubmitted));
       expect(find.byKey(const Key('full-fare')), findsOneWidget);
-      expect(find.text('Only verified student profiles can use this.'), findsOneWidget);
-      expect(tester(t).onChanged, isNull);
+      expect(_rs(t, 'payable'), _rs(t, 'full-fare'));
       expect(find.byKey(const Key('auto-note')), findsNothing);
     });
 
-    testWidgets('a student who is not verified cannot use the toggle',
+    testWidgets('a student gets the 45% discount automatically, with no ID check',
         (t) async {
-      await open(t, profile('Student', VerificationStatus.pending));
-      expect(tester(t).onChanged, isNull);
-    });
-
-    testWidgets('a verified student turns the discount on and sees both fares',
-        (t) async {
-      await open(t, profile('Student', VerificationStatus.verified));
+      await open(t, profile('Student', VerificationStatus.notSubmitted));
       final full = _rs(t, 'full-fare');
-      expect(_rs(t, 'payable'), full);
-      expect(tester(t).onChanged, isNotNull);
-
-      await t.tap(find.byKey(const Key('student-toggle')));
-      await t.pump();
-      expect(_rs(t, 'full-fare'), full); // the full fare stays visible
       expect(_rs(t, 'payable'), (full * 0.55).round());
-      expect(find.text('Show your valid student ID card to the conductor.'),
-          findsOneWidget);
+      expect(find.byKey(const Key('auto-note')), findsOneWidget);
     });
 
     testWidgets('a verified senior gets the concession automatically and can read the rule',
@@ -127,14 +113,11 @@ void main() {
       expect(find.textContaining('Senior Citizens Act'), findsOneWidget);
     });
 
-    testWidgets('an unverified senior pays the full fare', (t) async {
+    testWidgets('a senior whose ID is still being checked also gets the concession',
+        (t) async {
       await open(t, profile('Senior Citizen', VerificationStatus.pending));
-      expect(_rs(t, 'payable'), _rs(t, 'full-fare'));
-      expect(find.byKey(const Key('auto-note')), findsNothing);
-      // ...and is told why, and how to get the concession.
-      expect(find.byKey(const Key('unverified-note')), findsOneWidget);
-      expect(find.textContaining('being checked'), findsOneWidget);
-      expect(find.text('Open profile'), findsOneWidget);
+      expect(_rs(t, 'payable'), (_rs(t, 'full-fare') * 0.5).round());
+      expect(find.byKey(const Key('auto-note')), findsOneWidget);
     });
 
     testWidgets('a guest gets the concession for the profile type they picked, with no ID',
@@ -145,19 +128,9 @@ void main() {
       expect(find.byKey(const Key('unverified-note')), findsNothing);
     });
 
-    testWidgets('a guest student can use the discount toggle', (t) async {
-      await open(t, profile('Student', VerificationStatus.notSubmitted), guest: true);
-      expect(tester(t).onChanged, isNotNull);
-      await t.tap(find.byKey(const Key('student-toggle')));
-      await t.pump();
-      expect(_rs(t, 'payable'), (_rs(t, 'full-fare') * 0.55).round());
-    });
-
-    testWidgets('a disability profile with no ID uploaded is asked to upload it',
-        (t) async {
+    testWidgets('a disability profile gets 50% off with no ID uploaded', (t) async {
       await open(t, profile('Person with disability', VerificationStatus.notSubmitted));
-      expect(find.textContaining('Upload your ID to get the 50% Person with disability'),
-          findsOneWidget);
+      expect(_rs(t, 'payable'), (_rs(t, 'full-fare') * 0.5).round());
     });
 
     testWidgets('a verified disability profile gets 50% off', (t) async {
