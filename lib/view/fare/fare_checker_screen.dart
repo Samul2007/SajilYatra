@@ -6,6 +6,7 @@ import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/fare_model.dart';
 import 'package:sajilyatra/model/profile_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
+import 'package:sajilyatra/repository/fare_data_store.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/fare/gazette_screen.dart';
 import 'package:sajilyatra/view/fare/overcharge_report_screen.dart';
@@ -59,6 +60,26 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
     );
   }
 
+  /// US 6.3: fares need no connection; say which fare data they come from.
+  Widget _offlineNote(BuildContext context) {
+    final data = FareDataStore.instance.snapshot;
+    return Row(
+      key: const Key('offline-note'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.offline_pin_outlined, size: 18, color: kViolet),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+              context.tr(
+                  'Works without internet. Fare data last updated {}.',
+                  [context.tr(data.updatedOn)]),
+              style: const TextStyle(color: kMuted, fontSize: 12.5, height: 1.35)),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -69,7 +90,10 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
             (_student && _canUseStudent ? Concession.student : null);
         final same = _from == _to;
         final quote =
-            same ? null : calculateFare(_route, _from, _to, concession: concession);
+            same
+                ? null
+                : FareDataStore.instance
+                    .quote(_route, _from, _to, concession: concession);
         return Scaffold(
           backgroundColor: kBg,
           appBar: AppBar(
@@ -134,6 +158,8 @@ class _FareCheckerScreenState extends State<FareCheckerScreen> {
                   _result(quote),
                 if (quote != null) _legsButton(quote),
                 if (quote != null) _reportButton(quote),
+                const SizedBox(height: 16),
+                _offlineNote(context),
                 const SizedBox(height: 16),
                 Text(
                     context.tr(

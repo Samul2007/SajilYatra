@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sajilyatra/view/authentication/logout.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
@@ -81,7 +82,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
               backgroundColor: Colors.transparent,
               foregroundColor: kText,
               elevation: 0,
-        actions: const [LanguageToggle()],
+        actions: const [LogOutButton(), LanguageToggle()],
               title: Text(context.tr('Driver shift'),
                   style: TextStyle(fontWeight: FontWeight.bold)),
             ),

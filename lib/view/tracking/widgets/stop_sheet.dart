@@ -4,6 +4,7 @@ import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/stop_safety_store.dart';
+import 'package:sajilyatra/view/tracking/widgets/favourite_button.dart';
 
 /// A stop's tags, and a way to rate it (US 2.4). Ratings move the tags.
 class StopSheet extends StatefulWidget {
@@ -52,9 +53,14 @@ class _StopSheetState extends State<StopSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr(widget.stop.name),
-                    style: const TextStyle(
-                        color: kText, fontSize: 20, fontWeight: FontWeight.w800)),
+                Row(children: [
+                  Expanded(
+                    child: Text(context.tr(widget.stop.name),
+                        style: const TextStyle(
+                            color: kText, fontSize: 20, fontWeight: FontWeight.w800)),
+                  ),
+                  FavouriteButton(stopName: widget.stop.name),
+                ]),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   Chip(

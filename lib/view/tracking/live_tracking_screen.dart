@@ -3,7 +3,15 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
+import 'package:sajilyatra/model/favourite_model.dart';
+import 'package:sajilyatra/model/offline_map_model.dart';
+import 'package:sajilyatra/repository/offline_map_store.dart';
+import 'package:sajilyatra/view/offline/offline_map_screen.dart';
+import 'package:sajilyatra/model/nearby_stops_model.dart';
+import 'package:sajilyatra/repository/low_data_store.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
+import 'package:sajilyatra/view/stops/nearby_stops_screen.dart';
+import 'package:sajilyatra/view/tracking/widgets/low_data_feed.dart';
 import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/stop_safety_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_marker.dart';
@@ -76,6 +84,19 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     if (s != null) _map.move(s.position, max(_map.camera.zoom, 14));
   }
 
+  // US 4.6: a saved route is followed on the map, a saved stop is shown.
+  void _openFavourite(Favourite f) {
+    final r = f.route;
+    final stop = f.stop;
+    if (r != null) {
+      _vm.hiddenTypes.remove(r.type); // it may have been filtered out
+      _select(r);
+    } else if (stop != null) {
+      _map.move(stop.position, 16);
+      _showStop(stop);
+    }
+  }
+
   // Map tiles failed to load (no internet?). Show a notice; it clears itself
   // after a while and comes back if tiles keep failing.
   void _tileFailed() {
@@ -97,6 +118,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // US 6.4: low-data mode swaps the map for a text list, so no tiles load.
+    return ListenableBuilder(
+      listenable: LowDataStore.instance,
+      builder: (context, _) => LowDataStore.instance.enabled
+          ? LowDataFeed(vm: _vm)
+          : _mapScaffold(context),
+    );
+  }
+
+  Widget _mapScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
       body: Column(
@@ -124,7 +155,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             onPressed: () => Navigator.maybePop(context),
                           ),
                         ),
-                        Row(children: [
+                        Flexible(
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Container(
                           decoration: BoxDecoration(
                             color: kBg.withValues(alpha: 0.85),
@@ -133,7 +165,22 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                           child: const LanguageToggle(),
                         ),
                         const SizedBox(width: 8),
-                        ListenableBuilder(
+                        CircleAvatar(
+                          backgroundColor: kBg.withValues(alpha: 0.85),
+                          child: IconButton(
+                            key: const Key('offline-map'),
+                            tooltip: context.tr('Offline map'),
+                            icon: const Icon(Icons.download_for_offline_outlined,
+                                color: kText),
+                            onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const OfflineMapScreen())),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: ListenableBuilder(
                           listenable: _vm,
                           builder: (context, _) => Container(
                             padding: const EdgeInsets.symmetric(
@@ -147,12 +194,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                     ? context.tr('Tap a vehicle to follow it')
                                     : context.tr('Following {}',
                                         [context.tr(_vm.selected!.vehicleName)]),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                     color: kViolet,
                                     fontWeight: FontWeight.w600)),
                           ),
                         ),
+                        ),
                         ]),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -228,7 +279,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     builder: (context, _) {
                       final r = _vm.selected;
                       return r == null
-                          ? VehicleLegend(vm: _vm)
+                          ? VehicleLegend(
+                              vm: _vm, onOpenFavourite: _openFavourite)
                           : VehicleSheet(
                               route: r,
                               status: _vm.statuses[r],
@@ -257,9 +309,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       ),
       children: [
         TileLayer(
-          // Official OpenStreetMap tiles (needs the User-Agent below; fine for a demo, not heavy traffic).
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.example.sajilyatra.sajilyatra',
+          // Tiles from the downloaded offline map first, the network otherwise.
+          urlTemplate: tileUrlTemplate,
+          userAgentPackageName: tileUserAgent,
+          tileProvider: OfflineMapStore.instance.tileProvider(),
           errorTileCallback: (_, _, _) => _tileFailed(),
         ),
         if (sel != null)
@@ -270,6 +323,29 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               color: kViolet,
             ),
           ]),
+        // US 4.5: informal stops, in a different shape and colour.
+        MarkerLayer(markers: [
+          for (final p in allStops().where((p) => p.kind == StopKind.informal))
+            Marker(
+              point: p.position,
+              width: 26,
+              height: 26,
+              child: GestureDetector(
+                onTap: () => showStopRoutes(context, p),
+                child: Center(
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: informalColor,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]),
         MarkerLayer(markers: [
           for (final stop in uniqueStops(_vm.routes))
             if (!_vm.safeStopsOnly ||

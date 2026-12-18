@@ -12,9 +12,8 @@ import 'package:sajilyatra/view/safety/emergency_contacts_screen.dart';
 import 'package:sajilyatra/view/safety/panic_settings_screen.dart';
 import 'package:sajilyatra/view/safety/reports_screen.dart';
 import 'package:sajilyatra/view/safety/sos_recordings_screen.dart';
-import 'package:sajilyatra/repository/google_auth.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
-import 'package:sajilyatra/view/authentication/login_screen.dart';
+import 'package:sajilyatra/view/authentication/logout.dart';
 
 /// Choose a profile type and upload an ID photo (US 1.3).
 class IdVerificationScreen extends StatelessWidget {
@@ -225,14 +224,7 @@ class IdVerificationScreen extends StatelessWidget {
                 if (AccountStore.instance.loggedIn) ...[
                   const SizedBox(height: 32),
                   OutlinedButton.icon(
-                    onPressed: () async {
-                      final nav = Navigator.of(context);
-                      await AccountStore.instance.logOut();
-                      await GoogleAuth().signOut();
-                      nav.pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => LoginScreen()),
-                          (_) => false);
-                    },
+                    onPressed: () => confirmLogOut(context),
                     icon: const Icon(Icons.logout),
                     label: Text(context.tr('Log out')),
                     style: OutlinedButton.styleFrom(

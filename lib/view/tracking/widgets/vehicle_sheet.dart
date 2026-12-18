@@ -5,6 +5,7 @@ import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/seat_status_model.dart';
 import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/view/safety/report_screen.dart';
+import 'package:sajilyatra/view/tracking/widgets/favourite_button.dart';
 import 'package:sajilyatra/view/tracking/widgets/stat_card.dart';
 import 'package:sajilyatra/view/tracking/widgets/trip_actions.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
@@ -79,6 +80,7 @@ class VehicleSheet extends StatelessWidget {
                     ],
                   ),
                 ),
+                FavouriteButton(route: route),
               ],
             ),
             const SizedBox(height: 14),

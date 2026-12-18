@@ -12,7 +12,7 @@ import 'package:sajilyatra/model/fare_model.dart';
 class GazetteInfo {
   static const title = 'Kathmandu Valley public vehicle fares';
   static const issuedBy = 'Bagmati Province government (fare notice)';
-  static const checkedOn = '11 December 2026';
+  static const checkedOn = fareNoticeDate;
   static const source =
       'myrepublica.nagariknetwork.com, "Bagmati govt adjusts public transport fares"';
 }

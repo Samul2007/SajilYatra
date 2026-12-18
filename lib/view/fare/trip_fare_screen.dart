@@ -4,6 +4,7 @@ import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/fare_model.dart';
+import 'package:sajilyatra/repository/fare_data_store.dart';
 
 /// One ride on one vehicle: its route and the stops it is boarded and left at.
 class TripLeg {
@@ -21,7 +22,8 @@ List<FareQuote?> legQuotes(List<TripLeg> legs, Concession? concession) => [
       for (final l in legs)
         l.from == l.to
             ? null
-            : calculateFare(l.route, l.from, l.to, concession: concession),
+            : FareDataStore.instance
+                .quote(l.route, l.from, l.to, concession: concession),
     ];
 
 int tripTotal(List<FareQuote?> quotes) =>

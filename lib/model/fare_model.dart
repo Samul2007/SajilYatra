@@ -28,6 +28,10 @@ final fareSlabs = {
   for (final t in VehicleType.values) t: valleySlabs,
 };
 
+/// The date of the fare notice the table above comes from. Shown to the user
+/// as "fare data last updated" (US 6.3). Change it together with [valleySlabs].
+const fareNoticeDate = '11 December 2026';
+
 /// A discount the rules give to some passengers.
 enum Concession {
   student(
@@ -73,19 +77,23 @@ Concession? automaticConcession(String role, {required bool verified}) {
   return null;
 }
 
-/// Distance in km along [route] from the stop at [from] to the stop at [to].
+/// Distance in km along [points] from the stop at [from] to the stop at [to].
 /// shortcut: stops are joined by straight lines, so this is a little shorter
 /// than the real road; use road geometry when the backend has it.
-double routeDistanceKm(BusRoute route, int from, int to) {
+double distanceAlongKm(List<LatLng> points, int from, int to) {
   const d = Distance();
   final lo = from < to ? from : to;
   final hi = from < to ? to : from;
   var metres = 0.0;
   for (var i = lo; i < hi; i++) {
-    metres += d(route.stops[i].position, route.stops[i + 1].position);
+    metres += d(points[i], points[i + 1]);
   }
   return metres / 1000;
 }
+
+/// Distance in km along [route] from the stop at [from] to the stop at [to].
+double routeDistanceKm(BusRoute route, int from, int to) =>
+    distanceAlongKm([for (final s in route.stops) s.position], from, to);
 
 FareSlab slabFor(VehicleType type, double km) =>
     fareSlabs[type]!.firstWhere((s) => km <= s.upToKm);
@@ -111,4 +119,18 @@ FareQuote calculateFare(BusRoute route, int from, int to,
     {Concession? concession}) {
   final km = routeDistanceKm(route, from, to);
   return FareQuote(km, route.type, slabFor(route.type, km), concession);
+}
+
+/// Same as [calculateFare] but from the fare data saved on the phone (US 6.3),
+/// so it needs no connection. [FareDataStore] is what calls this.
+FareQuote calculateFareFrom(
+  List<FareSlab> slabs,
+  List<LatLng> stops,
+  VehicleType type,
+  int from,
+  int to, {
+  Concession? concession,
+}) {
+  final km = distanceAlongKm(stops, from, to);
+  return FareQuote(km, type, slabs.firstWhere((s) => km <= s.upToKm), concession);
 }
