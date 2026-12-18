@@ -8,7 +8,6 @@ import 'package:sajilyatra/model/nearby_stops_model.dart';
 import 'package:sajilyatra/model/offline_map_model.dart';
 import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
-import 'package:sajilyatra/repository/offline_map_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
@@ -242,7 +241,6 @@ class _NearbyStopsScreenState extends State<NearbyStopsScreen> {
               TileLayer(
                 urlTemplate: tileUrlTemplate,
                 userAgentPackageName: tileUserAgent,
-                tileProvider: OfflineMapStore.instance.tileProvider(),
               ),
               CircleLayer(circles: [
                 CircleMarker(

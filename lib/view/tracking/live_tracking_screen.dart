@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
 import 'package:sajilyatra/model/offline_map_model.dart';
-import 'package:sajilyatra/repository/offline_map_store.dart';
 import 'package:sajilyatra/view/offline/offline_map_screen.dart';
 import 'package:sajilyatra/model/nearby_stops_model.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
@@ -190,7 +189,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                    builder: (_) => const OfflineMapScreen())),
+                                    builder: (_) => const OfflineMapsScreen())),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -326,11 +325,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         // Low-data mode loads no tiles: the vehicles and stops sit on a plain background.
         if (!LowDataStore.instance.enabled)
           TileLayer(
-            // Tiles from the downloaded offline map first, the network otherwise.
             urlTemplate: tileUrlTemplate,
             userAgentPackageName: tileUserAgent,
-            tileProvider: OfflineMapStore.instance.tileProvider(),
-            errorTileCallback: (_, _, _) => _tileFailed(),
+              errorTileCallback: (_, _, _) => _tileFailed(),
           ),
         if (sel != null)
           PolylineLayer(polylines: [

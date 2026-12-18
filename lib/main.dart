@@ -9,7 +9,6 @@ import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/fare_data_store.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
-import 'package:sajilyatra/repository/offline_map_store.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
 import 'package:sajilyatra/repository/panic_service.dart';
@@ -43,7 +42,6 @@ Future<void> startUp() async {
   await ReportStore.instance.load();
   await FavouritesStore.instance.load();
   await FareDataStore.instance.load();
-  await OfflineMapStore.instance.load();
   await LowDataStore.instance.load();
   await RouteDirectoryStore.instance.load();
   await OverchargeReportStore.instance.load();

@@ -3,220 +3,271 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
-import 'package:sajilyatra/l10n/language_toggle.dart';
-import 'package:sajilyatra/model/offline_map_model.dart';
+import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/offline_map_store.dart';
 
-/// "Offline map": download the Kathmandu Valley map to the phone, see how big
-/// it is and how far the download has got, update it or delete it, and check
-/// that it draws with no connection (US 6.1). Open to guests.
-class OfflineMapScreen extends StatelessWidget {
-  final OfflineMapStore? store; // tests pass their own
-  const OfflineMapScreen({super.key, this.store});
+class OfflineMapsScreen extends StatefulWidget {
+  final OfflineMapStore store; // tests pass their own
+  const OfflineMapsScreen({super.key, this.store = const OfflineMapStore()});
 
-  String _date(DateTime d) => '${d.day.toString().padLeft(2, '0')}/'
-      '${d.month.toString().padLeft(2, '0')}/${d.year}';
+  @override
+  State<OfflineMapsScreen> createState() => _OfflineMapsScreenState();
+}
 
-  Future<void> _confirmDelete(BuildContext context, OfflineMapStore s) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('Delete offline map?')),
-        content: Text(context.tr(
-            'The map will be removed from this phone. You can download it again later.')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.tr('Cancel'))),
-          TextButton(
-              key: const Key('confirm-delete'),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(context.tr('Delete'))),
-        ],
-      ),
+class _OfflineMapsScreenState extends State<OfflineMapsScreen> {
+  OfflineMapStore get _store => widget.store;
+  bool _loading = true;
+  bool _busy = false;
+  bool _downloaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final downloaded = await _store.isDownloaded;
+    if (mounted) {
+      setState(() {
+        _downloaded = downloaded;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _download() async {
+    setState(() => _busy = true);
+    try {
+      await _store.download();
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.tr('Offline route map saved on this device.'),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.tr('Could not save the offline map.')),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openMap() async {
+    final routes = await _store.read();
+    if (!mounted || routes == null) {
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => OfflineRouteMapView(routes: routes)),
     );
-    if (yes == true) await s.delete();
+  }
+
+  Future<void> _delete() async {
+    await _store.delete();
+    await _refresh();
   }
 
   @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: kBg,
+    appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      foregroundColor: kText,
+      elevation: 0,
+      title: Text(context.tr('Download offline maps')),
+    ),
+    body: _loading
+        ? const Center(child: CircularProgressIndicator(color: kViolet))
+        : ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: kCard,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: kBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.map_outlined, color: kViolet, size: 32),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr('Kathmandu Valley route map'),
+                      style: const TextStyle(
+                        color: kText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr(
+                        'Save the route lines and stop locations to browse on this device without internet.',
+                      ),
+                      style: const TextStyle(color: kMuted, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr(
+                        'Offline map shows route paths and stop markers. Street map tiles are not included.',
+                      ),
+                      style: const TextStyle(
+                        color: kMuted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        key: const Key('download'),
+                        onPressed: _busy ? null : _download,
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                _downloaded ? Icons.refresh : Icons.download,
+                              ),
+                        label: Text(
+                          context.tr(
+                            _downloaded
+                                ? 'Update offline map'
+                                : 'Download offline map',
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: kAccent,
+                          foregroundColor: kOnAccent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_downloaded) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const Key('open'),
+                          onPressed: _openMap,
+                          icon: const Icon(Icons.explore_outlined),
+                          label: Text(context.tr('Open offline map')),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          key: const Key('delete'),
+                          onPressed: _delete,
+                          child: Text(context.tr('Remove downloaded map')),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+  );
+}
+
+class OfflineRouteMapView extends StatelessWidget {
+  final List<BusRoute> routes;
+  const OfflineRouteMapView({super.key, required this.routes});
+
+  @override
   Widget build(BuildContext context) {
-    final s = store ?? OfflineMapStore.instance;
+    final stops = uniqueStops(routes);
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: kText,
         elevation: 0,
-        title: Text(context.tr('Offline map'),
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        actions: const [LanguageToggle()],
+        title: Text(context.tr('Offline route map')),
       ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: s,
-          builder: (context, _) => ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              _statusCard(context, s),
-              const SizedBox(height: 16),
-              if (s.hasPackage) _preview(context, s),
+      body: FlutterMap(
+        key: const Key('offline-route-map'),
+        options: const MapOptions(
+          initialCenter: LatLng(27.695, 85.34),
+          initialZoom: 11.5,
+          backgroundColor: Color(0xFFF4F0DF),
+        ),
+        children: [
+          PolylineLayer(
+            polylines: [
+              for (final route in routes)
+                Polyline(
+                  points: route.stops.map((s) => s.position).toList(),
+                  strokeWidth: 4,
+                  color: switch (route.type) {
+                    VehicleType.bigBus => kViolet,
+                    VehicleType.microbus => const Color(0xFF238A73),
+                    VehicleType.safaTempo => const Color(0xFFE38A24),
+                  },
+                ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _statusCard(BuildContext context, OfflineMapStore s) {
-    final a = s.area;
-    final pkg = s.package;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: kCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kBorder, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            const Icon(Icons.map_outlined, color: kViolet),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(context.tr(a.name),
-                  style: const TextStyle(
-                      color: kText, fontSize: 18, fontWeight: FontWeight.w800)),
-            ),
-          ]),
-          const SizedBox(height: 8),
-          if (s.isDownloading) ...[
-            LinearProgressIndicator(
-                key: const Key('progress'),
-                value: s.progress,
-                color: kViolet,
-                backgroundColor: kBorder),
-            const SizedBox(height: 8),
-            Text(
-                context.tr('Downloading {}% ({} of {})', [
-                  (s.progress * 100).round(),
-                  formatBytes(s.bytesSoFar),
-                  formatBytes(a.estimatedBytes),
-                ]),
-                key: const Key('progress-text'),
-                style: const TextStyle(color: kMuted)),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                key: const Key('cancel'),
-                onPressed: s.cancel,
-                child: Text(context.tr('Cancel download')),
-              ),
-            ),
-          ] else if (pkg != null) ...[
-            Text(
-                context.tr('Downloaded {} · {}',
-                    [_date(pkg.downloadedAt), formatBytes(pkg.bytes)]),
-                key: const Key('package-info'),
-                style: const TextStyle(color: kMuted)),
-            const SizedBox(height: 4),
-            Text(context.tr('The map works without internet.'),
-                style: const TextStyle(color: kMuted)),
-            if (s.state == DownloadState.failed) _failed(context),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  key: const Key('update'),
-                  onPressed: s.download,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(context.tr('Update')),
+          MarkerLayer(
+            markers: [
+              for (final stop in stops)
+                Marker(
+                  point: stop.position,
+                  width: 90,
+                  height: 36,
+                  child: Tooltip(
+                    message: stop.name,
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: kBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: kBorder),
+                      ),
+                      child: Text(
+                        stop.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: kText,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('delete'),
-                  onPressed: () => _confirmDelete(context, s),
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(context.tr('Delete')),
-                ),
-              ),
-            ]),
-          ] else ...[
-            Text(
-                context.tr('About {} map tiles, roughly {}.',
-                    [a.tileCount, formatBytes(a.estimatedBytes)]),
-                key: const Key('size-estimate'),
-                style: const TextStyle(color: kMuted)),
-            const SizedBox(height: 4),
-            Text(
-                context.tr(
-                    'Download on Wi-Fi if you can. Once saved, the map needs no mobile data.'),
-                style: const TextStyle(color: kMuted)),
-            if (s.state == DownloadState.failed) _failed(context),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                key: const Key('download'),
-                onPressed: s.download,
-                icon: const Icon(Icons.download),
-                label: Text(context.tr('Download map')),
-              ),
-            ),
-          ],
+            ],
+          ),
+          const RichAttributionWidget(
+            alignment: AttributionAlignment.bottomLeft,
+            attributions: [
+              TextSourceAttribution('© OpenStreetMap contributors'),
+            ],
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _failed(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(
-            context.tr(
-                'The download did not finish. Check your connection and try again.'),
-            key: const Key('failed'),
-            style: TextStyle(color: Colors.red.shade700)),
-      );
-
-  /// The saved tiles only, so what you see here works with no connection.
-  Widget _preview(BuildContext context, OfflineMapStore s) {
-    final a = s.area;
-    final bounds = LatLngBounds(LatLng(a.south, a.west), LatLng(a.north, a.east));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(context.tr('Preview (saved tiles only)'),
-            style: const TextStyle(
-                color: kText, fontSize: 14, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            height: 300,
-            child: FlutterMap(
-              key: const Key('preview-map'),
-              options: MapOptions(
-                initialCenter: bounds.center,
-                initialZoom: 13,
-                minZoom: a.minZoom.toDouble(),
-                maxZoom: a.maxZoom.toDouble(),
-                cameraConstraint: CameraConstraint.contain(bounds: bounds),
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: tileUrlTemplate,
-                  userAgentPackageName: tileUserAgent,
-                  tileProvider: s.offlineOnlyProvider(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
