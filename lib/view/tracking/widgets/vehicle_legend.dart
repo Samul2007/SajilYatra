@@ -10,6 +10,7 @@ import 'package:sajilyatra/view/routes/route_directory_screen.dart';
 import 'package:sajilyatra/view/stops/nearby_stops_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/low_data_feed.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 /// Bottom panel shown when no vehicle is selected: explains the icons and
@@ -68,9 +69,10 @@ class VehicleLegend extends StatelessWidget {
                 for (final t in VehicleType.values)
                   FilterChip(
                     avatar: CircleAvatar(
+                      radius: 12,
                       backgroundColor: styleOf(t).color,
-                      child: Icon(styleOf(t).icon,
-                          size: 14, color: styleOf(t).onColor),
+                      child: SajilVehicleIcon(styleOf(t).vehicle,
+                          size: 16, color: styleOf(t).onColor),
                     ),
                     label: Text(context.tr(t.label)),
                     selected: !vm.hiddenTypes.contains(t),
@@ -205,12 +207,9 @@ class VehicleLegend extends StatelessWidget {
                 for (final f in store.items.take(4))
                   ActionChip(
                     key: Key('chip-${f.id}'),
-                    avatar: Icon(
-                        f.kind == FavouriteKind.route
-                            ? Icons.directions_bus_outlined
-                            : Icons.place_outlined,
-                        size: 16,
-                        color: kViolet),
+                    avatar: f.route != null
+                        ? SajilVehicleIcon(sajilVehicleOf(f.route!.type), size: 18)
+                        : const Icon(Icons.place_outlined, size: 16, color: kViolet),
                     label: Text(context.tr(f.name), overflow: TextOverflow.ellipsis),
                     onPressed: () => onOpenFavourite?.call(f),
                     backgroundColor: kBg,

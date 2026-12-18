@@ -8,6 +8,7 @@ import 'package:sajilyatra/repository/seat_status_store.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
 import 'package:sajilyatra/view/tracking/widgets/favourite_button.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 /// The switch that turns low-data mode on or off (US 6.4).
@@ -49,31 +50,16 @@ class LowDataFeed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final low = store ?? LowDataStore.instance;
-    // The text list is the map screen in another form, so back leaves the
-    // list (back to the map) instead of leaving the whole screen.
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) low.set(false);
-      },
-      child: _scaffold(context, low),
-    );
+    return _scaffold(context);
   }
 
-  Widget _scaffold(BuildContext context, LowDataStore low) {
+  Widget _scaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: kText,
         elevation: 0,
-        leading: IconButton(
-          key: const Key('feed-back'),
-          tooltip: context.tr('Back to map'),
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => low.set(false),
-        ),
         title: Text(context.tr('Live vehicles'),
             style: const TextStyle(fontWeight: FontWeight.bold)),
         actions: const [LanguageToggle()],
@@ -140,7 +126,8 @@ class LowDataFeed extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
                 color: style.color, borderRadius: BorderRadius.circular(10)),
-            child: Icon(style.icon, color: style.onColor),
+            child: Center(
+                child: SajilVehicleIcon(style.vehicle, size: 24, color: style.onColor)),
           ),
           const SizedBox(width: 12),
           Expanded(

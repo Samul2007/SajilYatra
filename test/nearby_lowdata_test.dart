@@ -167,11 +167,10 @@ void main() {
       await t.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('back from the text list returns to the map, not the vehicle choice',
+    testWidgets('turning it on opens the list; back returns to the map and it stays on',
         (t) async {
       await t.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => t.binding.setSurfaceSize(null));
-      LowDataStore.instance.enabled = true;
       await t.pumpWidget(MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
@@ -184,37 +183,42 @@ void main() {
       await t.tap(find.text('open'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
-      expect(find.byType(LowDataFeed), findsOneWidget);
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.byType(TileLayer), findsOneWidget);
 
-      await t.tap(find.byKey(const Key('feed-back')));
+      await t.runAsync(() => LowDataStore.instance.set(true));
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
-      expect(find.byType(LiveTrackingScreen), findsOneWidget); // still on this screen
+      expect(find.byType(LowDataFeed), findsOneWidget);
+
+      await t.tap(find.byType(BackButton));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
       expect(find.byType(LowDataFeed), findsNothing);
-      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.byType(LiveTrackingScreen), findsOneWidget); // the map, not the vehicle choice
+      expect(LowDataStore.instance.enabled, isTrue); // still on
+      expect(find.byType(TileLayer), findsNothing); // and no tiles load
 
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('the live screen shows the map normally and the list when it is on',
+    testWidgets('switching it off in the list closes the list and brings tiles back',
         (t) async {
       await t.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => t.binding.setSurfaceSize(null));
+      LowDataStore.instance.enabled = true; // left on from last time
       await t.pumpWidget(const MaterialApp(home: LiveTrackingScreen()));
-      await t.pump(const Duration(seconds: 1));
-      expect(find.byType(FlutterMap), findsOneWidget);
-      expect(find.byType(LowDataFeed), findsNothing);
-
-      await t.runAsync(() => LowDataStore.instance.set(true));
       await t.pump();
-      expect(find.byType(LowDataFeed), findsOneWidget);
-      expect(find.byType(FlutterMap), findsNothing); // no map, so no tiles load
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byType(LowDataFeed), findsOneWidget); // opens straight into the list
 
       await t.tap(find.byKey(const Key('low-data-switch')));
       await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
       expect(LowDataStore.instance.enabled, isFalse);
-      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.byType(LowDataFeed), findsNothing);
+      expect(find.byType(TileLayer), findsOneWidget);
 
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 2));

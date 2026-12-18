@@ -5,6 +5,7 @@ import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
 /// "Routes": search every route and read its stops in order, from the directory
 /// saved on the phone, so it works with no connection (US 6.2). Open to guests.
@@ -127,7 +128,8 @@ class _RouteDirectoryScreenState extends State<RouteDirectoryScreen> {
             height: 40,
             decoration: BoxDecoration(
                 color: style.color, borderRadius: BorderRadius.circular(10)),
-            child: Icon(style.icon, color: style.onColor),
+            child: Center(
+              child: SajilVehicleIcon(style.vehicle, size: 24, color: style.onColor)),
           ),
           title: Text('${context.tr(r.name)} · ${context.tr(r.from)} → ${context.tr(r.to)}',
               style: const TextStyle(fontWeight: FontWeight.w700)),

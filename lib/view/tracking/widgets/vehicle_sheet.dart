@@ -9,6 +9,7 @@ import 'package:sajilyatra/view/tracking/widgets/favourite_button.dart';
 import 'package:sajilyatra/view/tracking/widgets/stat_card.dart';
 import 'package:sajilyatra/view/tracking/widgets/trip_actions.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
 class VehicleSheet extends StatelessWidget {
   final BusRoute route;
@@ -60,8 +61,8 @@ class VehicleSheet extends StatelessWidget {
                     color: styleOf(route.type).color,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(styleOf(route.type).icon,
-                      color: styleOf(route.type).onColor),
+                  child: SajilVehicleIcon(styleOf(route.type).vehicle,
+                      size: 26, color: styleOf(route.type).onColor),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

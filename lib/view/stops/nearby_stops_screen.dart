@@ -10,6 +10,7 @@ import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
 import 'package:sajilyatra/repository/offline_map_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
 /// Orange marks informal stops, violet official ones.
 const informalColor = Color(0xFFEF6C00);
@@ -55,7 +56,9 @@ void showStopRoutes(BuildContext context, StopPoint stop, {double? metres}) {
                     decoration: BoxDecoration(
                         color: styleOf(r.type).color,
                         borderRadius: BorderRadius.circular(10)),
-                    child: Icon(styleOf(r.type).icon, color: styleOf(r.type).onColor, size: 20),
+                    child: Center(
+                        child: SajilVehicleIcon(styleOf(r.type).vehicle,
+                            size: 22, color: styleOf(r.type).onColor)),
                   ),
                   title: Text(context.tr(r.vehicleName),
                       style: const TextStyle(fontWeight: FontWeight.w700)),

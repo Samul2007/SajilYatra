@@ -51,11 +51,17 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   bool _expanded = false; // true = map fills the whole screen
   bool _mapOffline = false; // map pictures could not be downloaded
   Timer? _offlineTimer;
+  Route<void>? _feedRoute; // the low-data text list, while it is open
 
   @override
   void initState() {
     super.initState();
     _vm = LiveTrackingViewModel()..addListener(_followSelected);
+    LowDataStore.instance.addListener(_lowDataChanged);
+    // Low-data mode was left on: open straight into the text list.
+    if (LowDataStore.instance.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _lowDataChanged());
+    }
     final only = widget.only;
     if (only != null) {
       _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
@@ -67,6 +73,22 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final r = _vm.selected;
     final s = r == null ? null : _vm.statuses[r];
     if (s != null) _map.move(s.position, _map.camera.zoom);
+  }
+
+  // US 6.4: turning low-data mode on opens the text list on top of the map
+  // (back returns to the map, which stays in low-data mode); turning it off
+  // closes the list. The setting itself only changes when the user flips it.
+  void _lowDataChanged() {
+    if (!mounted) return;
+    if (LowDataStore.instance.enabled && _feedRoute == null) {
+      final route = MaterialPageRoute<void>(builder: (_) => LowDataFeed(vm: _vm));
+      _feedRoute = route;
+      Navigator.of(context).push(route).whenComplete(() => _feedRoute = null);
+    } else if (!LowDataStore.instance.enabled && _feedRoute != null) {
+      Navigator.of(context).removeRoute(_feedRoute!);
+      _feedRoute = null;
+    }
+    setState(() {}); // the map loads or stops loading its tiles
   }
 
   void _showStop(Stop stop) {
@@ -110,6 +132,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   void dispose() {
+    LowDataStore.instance.removeListener(_lowDataChanged);
     _offlineTimer?.cancel();
     _vm.dispose();
     _map.dispose();
@@ -117,15 +140,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // US 6.4: low-data mode swaps the map for a text list, so no tiles load.
-    return ListenableBuilder(
-      listenable: LowDataStore.instance,
-      builder: (context, _) => LowDataStore.instance.enabled
-          ? LowDataFeed(vm: _vm)
-          : _mapScaffold(context),
-    );
-  }
+  Widget build(BuildContext context) => _mapScaffold(context);
 
   Widget _mapScaffold(BuildContext context) {
     return Scaffold(
@@ -308,13 +323,15 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         onTap: (_, _) => _vm.release(),
       ),
       children: [
-        TileLayer(
-          // Tiles from the downloaded offline map first, the network otherwise.
-          urlTemplate: tileUrlTemplate,
-          userAgentPackageName: tileUserAgent,
-          tileProvider: OfflineMapStore.instance.tileProvider(),
-          errorTileCallback: (_, _, _) => _tileFailed(),
-        ),
+        // Low-data mode loads no tiles: the vehicles and stops sit on a plain background.
+        if (!LowDataStore.instance.enabled)
+          TileLayer(
+            // Tiles from the downloaded offline map first, the network otherwise.
+            urlTemplate: tileUrlTemplate,
+            userAgentPackageName: tileUserAgent,
+            tileProvider: OfflineMapStore.instance.tileProvider(),
+            errorTileCallback: (_, _, _) => _tileFailed(),
+          ),
         if (sel != null)
           PolylineLayer(polylines: [
             Polyline(

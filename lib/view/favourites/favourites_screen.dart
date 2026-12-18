@@ -4,6 +4,8 @@ import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
+import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 
 /// "My favourites": the saved routes and stops, with a way to rename or remove
 /// each one (US 4.6). Tapping one closes the screen and returns it, so the map
@@ -57,11 +59,9 @@ class FavouritesScreen extends StatelessWidget {
                         ),
                         child: ListTile(
                           key: Key('fav-${f.id}'),
-                          leading: Icon(
-                              f.kind == FavouriteKind.route
-                                  ? Icons.directions_bus_outlined
-                                  : Icons.place_outlined,
-                              color: kViolet),
+                          leading: f.route != null
+                              ? SajilVehicleIcon(sajilVehicleOf(f.route!.type), size: 28)
+                              : const Icon(Icons.place_outlined, color: kViolet),
                           title: Text(context.tr(f.name),
                               style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(context.tr(f.kind == FavouriteKind.route

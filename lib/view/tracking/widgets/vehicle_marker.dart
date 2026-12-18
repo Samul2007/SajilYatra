@@ -3,23 +3,26 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
 /// Icon and colours that tell the three vehicle types apart (US 4.2).
 class VehicleTypeStyle {
-  final IconData icon;
-  final Color color;
-  final Color onColor;
-  const VehicleTypeStyle(this.icon, this.color, this.onColor);
+  final SajilVehicle vehicle; // draw it with SajilVehicleIcon
+  final Color color; // the vehicle's own colour
+  final Color onColor; // for an icon drawn on top of [color]
+  const VehicleTypeStyle(this.vehicle, this.color, this.onColor);
 }
 
-VehicleTypeStyle styleOf(VehicleType type) => switch (type) {
-      VehicleType.bigBus =>
-        const VehicleTypeStyle(Icons.directions_bus, kViolet, Colors.white),
-      VehicleType.microbus =>
-        const VehicleTypeStyle(Icons.airport_shuttle, kAccent, kText),
-      VehicleType.safaTempo =>
-        const VehicleTypeStyle(Icons.electric_rickshaw, kText, Colors.white),
+SajilVehicle sajilVehicleOf(VehicleType type) => switch (type) {
+      VehicleType.bigBus => SajilVehicle.bus,
+      VehicleType.microbus => SajilVehicle.microbus,
+      VehicleType.safaTempo => SajilVehicle.tempo,
     };
+
+VehicleTypeStyle styleOf(VehicleType type) {
+  final v = sajilVehicleOf(type);
+  return VehicleTypeStyle(v, SajilVehicleColors.of(v), Colors.white);
+}
 
 /// A vehicle on the map: type icon, direction arrow (hidden when stationary)
 /// and a ring when it is the one the camera is locked onto.
@@ -68,7 +71,7 @@ class VehicleMarker extends StatelessWidget {
             ),
             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
           ),
-          child: Icon(style.icon, size: 20, color: style.onColor),
+          child: SajilVehicleIcon(style.vehicle, size: 22, color: style.onColor),
         ),
       ],
     );
