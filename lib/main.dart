@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:sajil_yatra_loader/sajil_yatra_loader.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/firebase_options.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
@@ -22,6 +23,12 @@ import 'package:sajilyatra/view/authentication/language_select.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MyApp());
+}
+
+/// Everything the app sets up before its first screen. The loading animation
+/// (SajilYatraSplash) plays while this runs.
+Future<void> startUp() async {
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   } catch (e) {
@@ -42,7 +49,6 @@ Future<void> main() async {
   await OverchargeReportStore.instance.load();
   await StopSafetyStore.instance.load();
   PanicService.instance.start();
-  runApp(const MyApp());
 }
 
 /// One place for the app's look, built from the tokens in app_colors.dart.
@@ -82,10 +88,17 @@ class MyApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        // The session stays active until the user logs out.
-        home: AccountStore.instance.loggedIn
-            ? homeScreen()
-            : const LanguageSelectScreen(),
+        // The loading animation plays while startUp runs, then fades into the
+        // first screen. The Builder picks that screen only after startUp has
+        // loaded the saved login. The session stays active until the user logs out.
+        home: SajilYatraSplash(
+          load: startUp,
+          child: Builder(
+            builder: (context) => AccountStore.instance.loggedIn
+                ? homeScreen()
+                : const LanguageSelectScreen(),
+          ),
+        ),
       ),
     );
   }
