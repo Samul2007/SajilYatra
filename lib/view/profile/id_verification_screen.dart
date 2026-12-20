@@ -14,6 +14,7 @@ import 'package:sajilyatra/view/safety/reports_screen.dart';
 import 'package:sajilyatra/view/safety/sos_recordings_screen.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/authentication/logout.dart';
+import 'package:sajilyatra/view/staff/staff_role_screen.dart';
 
 /// Choose a profile type and upload an ID photo (US 1.3).
 class IdVerificationScreen extends StatelessWidget {
@@ -52,28 +53,51 @@ class IdVerificationScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(context.tr('Profile type'),
-                    style: const TextStyle(
-                        color: kText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final r in profileRoles)
-                      ChoiceChip(
-                        label: Text(context.tr(r)),
-                        selected: store.role == r,
-                        onSelected: (_) => store.setRole(r),
-                        selectedColor: kAccent,
-                        backgroundColor: kCard,
-                        labelStyle: const TextStyle(color: kText),
-                        side: const BorderSide(color: kBorder),
+                if (store.isStaff) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                            '${context.tr('Role')}: ${context.tr(store.staffRole ?? 'Conductor / Driver')}',
+                            style: const TextStyle(
+                                color: kText,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700)),
                       ),
-                  ],
-                ),
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    const StaffRoleScreen(fromProfile: true))),
+                        child: Text(context.tr('Switch role')),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                Text(context.tr('Profile type'),
+                      style: const TextStyle(
+                          color: kText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final r in profileRoles)
+                        ChoiceChip(
+                          label: Text(context.tr(r)),
+                          selected: store.role == r,
+                          onSelected: (_) => store.setRole(r),
+                          selectedColor: kAccent,
+                          backgroundColor: kCard,
+                          labelStyle: const TextStyle(color: kText),
+                          side: const BorderSide(color: kBorder),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 24),
                 if (!store.needsId)
                   Text(

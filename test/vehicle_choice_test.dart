@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
-import 'package:sajilyatra/view/authentication/login_screen.dart';
+import 'package:sajilyatra/view/authentication/language_select.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
 import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 
@@ -52,7 +52,7 @@ void main() {
     });
     tearDown(() => AccountStore.instance.loggedIn = false);
 
-    testWidgets('a logged-in user can log out and lands on the login screen',
+    testWidgets('a logged-in user can log out and lands on the language screen',
         (tester) async {
       await tester.pumpWidget(const MaterialApp(home: VehicleChoiceScreen()));
       await tester.tap(find.byKey(const Key('logout')));
@@ -64,7 +64,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(AccountStore.instance.loggedIn, isFalse);
-      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(LanguageSelectScreen), findsOneWidget);
       expect(find.byType(VehicleChoiceScreen), findsNothing);
     });
 

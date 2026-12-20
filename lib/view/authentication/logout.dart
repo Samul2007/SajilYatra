@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/google_auth.dart';
-import 'package:sajilyatra/view/authentication/login_screen.dart';
+import 'package:sajilyatra/view/authentication/language_select.dart';
 
 /// Asks "Log out?", and if the user agrees, ends the session and goes to the
-/// login screen with nothing to go back to.
+/// language selection screen with nothing to go back to.
 Future<void> confirmLogOut(BuildContext context) async {
   final yes = await showDialog<bool>(
     context: context,
@@ -28,7 +28,7 @@ Future<void> confirmLogOut(BuildContext context) async {
   await AccountStore.instance.logOut();
   await GoogleAuth().signOut();
   nav.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => LoginScreen()), (_) => false);
+      MaterialPageRoute(builder: (_) => const LanguageSelectScreen()), (_) => false);
 }
 
 /// A log-out button for an app bar; shows nothing for a guest.
