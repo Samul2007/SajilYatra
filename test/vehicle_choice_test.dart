@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/view/authentication/language_select.dart';
+import 'package:sajilyatra/view/profile/profile_settings_screen.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
 import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 
@@ -45,7 +46,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  group('log out', () {
+  group('log out (in Profile & settings)', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       AccountStore.instance.loggedIn = true;
@@ -54,8 +55,10 @@ void main() {
 
     testWidgets('a logged-in user can log out and lands on the language screen',
         (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: VehicleChoiceScreen()));
-      await tester.tap(find.byKey(const Key('logout')));
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MaterialApp(home: ProfileSettingsScreen()));
+      await tester.tap(find.byKey(const Key('settings-logout')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Log out?'), findsOneWidget);
@@ -65,25 +68,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(AccountStore.instance.loggedIn, isFalse);
       expect(find.byType(LanguageSelectScreen), findsOneWidget);
-      expect(find.byType(VehicleChoiceScreen), findsNothing);
+      expect(find.byType(ProfileSettingsScreen), findsNothing);
     });
 
     testWidgets('cancelling keeps the user logged in', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: VehicleChoiceScreen()));
-      await tester.tap(find.byKey(const Key('logout')));
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MaterialApp(home: ProfileSettingsScreen()));
+      await tester.tap(find.byKey(const Key('settings-logout')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.text('Cancel'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(AccountStore.instance.loggedIn, isTrue);
-      expect(find.byType(VehicleChoiceScreen), findsOneWidget);
+      expect(find.byType(ProfileSettingsScreen), findsOneWidget);
     });
 
     testWidgets('a guest sees no log-out button', (tester) async {
       AccountStore.instance.loggedIn = false;
+      await tester.pumpWidget(const MaterialApp(home: ProfileSettingsScreen()));
+      expect(find.byKey(const Key('settings-logout')), findsNothing);
+    });
+
+    testWidgets('the vehicle choice page has no log-out or language button',
+        (tester) async {
       await tester.pumpWidget(const MaterialApp(home: VehicleChoiceScreen()));
       expect(find.byKey(const Key('logout')), findsNothing);
+      expect(find.byIcon(Icons.translate), findsNothing);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 }

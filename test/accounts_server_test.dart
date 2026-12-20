@@ -19,6 +19,8 @@ class FakeDirectory implements UserDirectory {
   Future<UserRecord?> byEmail(String email) async => saved[email.toLowerCase()];
   @override
   Future<void> save(UserRecord user) async => saved[user.id] = user;
+  @override
+  Future<void> remove(String id) async => saved.remove(id);
 }
 
 /// A provider that "sends a real SMS": no code to show on screen.

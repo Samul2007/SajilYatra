@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/google_auth.dart';
+import 'package:sajilyatra/repository/trip_share_service.dart';
 import 'package:sajilyatra/view/authentication/language_select.dart';
 
 /// Asks "Log out?", and if the user agrees, ends the session and goes to the
@@ -25,6 +26,7 @@ Future<void> confirmLogOut(BuildContext context) async {
   );
   if (yes != true || !context.mounted) return;
   final nav = Navigator.of(context);
+  await TripShareService.instance.leave(); // a ride ends with the session
   await AccountStore.instance.logOut();
   await GoogleAuth().signOut();
   nav.pushAndRemoveUntil(

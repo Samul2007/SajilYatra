@@ -48,6 +48,14 @@ class ProfileStore extends ChangeNotifier {
     await _save();
   }
 
+  /// The ID no longer matches (e.g. the legal name changed): upload it again.
+  Future<void> clearVerification() async {
+    if (status == VerificationStatus.notSubmitted && idPhotoPath == null) return;
+    idPhotoPath = null;
+    status = VerificationStatus.notSubmitted;
+    await _save();
+  }
+
   Future<void> setStaffRole(String r) async {
     if (!isStaff || !staffRoles.contains(r) || r == staffRole) return;
     staffRole = r;

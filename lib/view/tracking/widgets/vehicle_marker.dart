@@ -66,7 +66,7 @@ class VehicleMarker extends StatelessWidget {
             color: style.color,
             shape: BoxShape.circle,
             border: Border.all(
-              color: selected ? kViolet : Colors.white,
+              color: selected ? kText : Colors.white,
               width: selected ? 4 : 2,
             ),
             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],

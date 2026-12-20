@@ -11,6 +11,8 @@ class NoUserDirectory implements UserDirectory {
   Future<UserRecord?> byEmail(String email) async => null;
   @override
   Future<void> save(UserRecord user) async {}
+  @override
+  Future<void> remove(String id) async {}
 }
 
 /// Accounts in the Firestore collection `users`, one document per account.
@@ -39,8 +41,22 @@ class FirestoreUserDirectory implements UserDirectory {
   Future<void> save(UserRecord user) async {
     try {
       await _users.doc(user.id).set(user.toJson()).timeout(_wait);
+      // An account with a phone can also be found by its email (Google login).
+      final mail = user.email?.toLowerCase();
+      if (mail != null && mail.isNotEmpty && mail != user.id) {
+        await _users.doc(mail).set(user.toJson()).timeout(_wait);
+      }
     } catch (e) {
       debugPrint('Could not save the account to Firestore: $e');
+    }
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    try {
+      await _users.doc(id).delete().timeout(_wait);
+    } catch (e) {
+      debugPrint('Could not delete the account from Firestore: $e');
     }
   }
 }

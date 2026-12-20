@@ -27,6 +27,8 @@ class AccountStore extends ChangeNotifier {
   String? name;
   String? phone; // null for an account made with Google
   String? email;
+  String? legalName; // as on the ID; optional
+  String? gender;
   bool loggedIn = false; // stays true until the user logs out
   bool biometricEnabled = false;
   bool biometricAsked = false; // the "turn on fingerprint?" offer was answered
@@ -59,6 +61,8 @@ class AccountStore extends ChangeNotifier {
     name = user.name;
     this.phone = user.phone;
     this.email = user.email;
+    legalName = user.legalName;
+    gender = user.gender;
     if (ProfileStore.instance.role != user.role &&
         profileRoles.contains(user.role)) {
       await ProfileStore.instance.setRole(user.role);
@@ -72,6 +76,8 @@ class AccountStore extends ChangeNotifier {
       name = p.getString('acct_name');
       phone = p.getString('acct_phone');
       email = p.getString('acct_email');
+      legalName = p.getString('acct_legal');
+      gender = p.getString('acct_gender');
       loggedIn = (phone != null || email != null) &&
           (p.getBool('acct_logged_in') ?? false);
       known.clear();
@@ -94,6 +100,70 @@ class AccountStore extends ChangeNotifier {
       biometricEnabled = p.getBool('acct_biometric') ?? false;
       biometricAsked = p.getBool('acct_biometric_asked') ?? false;
     } catch (_) {} // nothing saved: start logged out
+  }
+
+  /// First word of the sign-up name, for the greeting.
+  String get firstName {
+    final n = (name ?? '').trim();
+    return n.isEmpty ? '' : n.split(RegExp(r'\s+')).first;
+  }
+
+  /// Letters for the profile circle, e.g. "KS".
+  String get initials {
+    final parts = (name ?? '').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    final first = parts.first[0];
+    final last = parts.length > 1 ? parts.last[0] : '';
+    return (first + last).toUpperCase();
+  }
+
+  UserRecord? get _current {
+    for (final u in known) {
+      if (u.matches(phone: phone, email: email)) return u;
+    }
+    return null;
+  }
+
+  /// Saves edited profile details. Returns true when the legal name changed,
+  /// so the caller can reset the ID verification (names must match the ID).
+  Future<bool> updateProfile(
+      {String? name, String? legalName, String? email, String? gender}) async {
+    final nameChanged = legalName != null &&
+        legalName.trim().toLowerCase() != (this.legalName ?? '').trim().toLowerCase();
+    final cur = _current;
+    if (name != null) this.name = name;
+    if (legalName != null) this.legalName = legalName;
+    if (email != null) this.email = email;
+    if (gender != null) this.gender = gender;
+    if (cur != null) {
+      final updated = cur.copyWith(
+          name: name, legalName: legalName, email: email, gender: gender);
+      _remember(updated);
+      unawaited(directory.save(updated));
+    }
+    await _save();
+    return nameChanged;
+  }
+
+  /// After an OTP to [newPhone] was entered correctly: the account moves to the
+  /// new number and the old number can no longer log in. Also how a Google
+  /// account adds its first phone number.
+  Future<void> changePhone(String newPhone) async {
+    final cur = _current;
+    final oldId = cur?.id;
+    phone = newPhone;
+    if (cur != null) {
+      final updated = cur.copyWith(phone: newPhone);
+      known.removeWhere((u) => u.id == cur.id);
+      _remember(updated);
+      unawaited(directory.save(updated));
+      // A phone account's old document is the old number; a Google account's
+      // is its email, which stays valid, so only a real old number is removed.
+      if (oldId != null && oldId != updated.id && cur.phone != null) {
+        unawaited(directory.remove(oldId));
+      }
+    }
+    await _save();
   }
 
   /// Creates the account and logs the user in.
@@ -160,6 +230,8 @@ class AccountStore extends ChangeNotifier {
         'acct_name': name,
         'acct_phone': phone,
         'acct_email': email,
+        'acct_legal': legalName,
+        'acct_gender': gender,
       }.entries) {
         e.value == null ? await p.remove(e.key) : await p.setString(e.key, e.value!);
       }

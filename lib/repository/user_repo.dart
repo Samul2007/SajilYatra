@@ -11,6 +11,9 @@ abstract class UserDirectory {
   Future<UserRecord?> byEmail(String email);
   Future<void> save(UserRecord user);
 
+  /// Deletes the account document [id] (an old phone number after a change).
+  Future<void> remove(String id);
+
   /// The Firestore directory when Firebase started, else one that remembers nothing.
   static UserDirectory current() =>
       Firebase.apps.isNotEmpty ? FirestoreUserDirectory() : NoUserDirectory();

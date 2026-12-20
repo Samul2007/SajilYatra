@@ -79,7 +79,7 @@ class _StopSheetState extends State<StopSheet> {
                     label: Text(context.tr(tags.isSafe ? 'Safe stop' : 'Not rated safe'),
                         style: TextStyle(
                             color: tags.isSafe ? Colors.white : kText)),
-                    backgroundColor: tags.isSafe ? kViolet : kCard,
+                    backgroundColor: tags.isSafe ? kText : kCard,
                   ),
                 ]),
                 const Divider(height: 28),

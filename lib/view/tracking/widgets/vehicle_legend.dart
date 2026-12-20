@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
-import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
 import 'package:sajilyatra/view/favourites/favourites_screen.dart';
 import 'package:sajilyatra/view/fare_calculator_screen.dart';
-import 'package:sajilyatra/view/routes/route_directory_screen.dart';
 import 'package:sajilyatra/view/stops/nearby_stops_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/low_data_feed.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
@@ -19,19 +17,19 @@ class VehicleLegend extends StatelessWidget {
   final LiveTrackingViewModel vm;
   final void Function(Favourite)? onOpenFavourite; // the map opens it
   final FavouritesStore? favourites; // tests pass their own
+  final VoidCallback? onSearch; // opens the route finder
   const VehicleLegend(
-      {super.key, required this.vm, this.onOpenFavourite, this.favourites});
+      {super.key,
+      required this.vm,
+      this.onOpenFavourite,
+      this.favourites,
+      this.onSearch});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-      decoration: const BoxDecoration(
-        color: kBg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 12)],
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: SafeArea(
         top: false,
         // Scrolls on a small screen instead of overflowing.
@@ -47,43 +45,36 @@ class VehicleLegend extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: kBorder, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
             const SizedBox(height: 14),
-            Text(context.tr('Live vehicles'),
-                style: TextStyle(
-                    color: kText, fontSize: 16, fontWeight: FontWeight.w700)),
+            Row(children: [
+              Expanded(
+                child: Text(context.tr('Live vehicles'),
+                    style: TextStyle(
+                        color: kText, fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+              if (onSearch != null)
+                InkResponse(
+                  key: const Key('route-finder-button'),
+                  onTap: onSearch,
+                  radius: 22,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                        color: kAccent, shape: BoxShape.circle),
+                    child: const Icon(Icons.search, size: 20, color: kOnAccent),
+                  ),
+                ),
+            ]),
             const SizedBox(height: 4),
-            Text(context.tr('Tap a vehicle on the map to follow it. Tap a type to show or hide it.'),
+            Text(context.tr('Tap a vehicle on the map to follow it.'),
                 style: TextStyle(color: kMuted, fontSize: 12)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               children: [
-                for (final t in VehicleType.values)
-                  FilterChip(
-                    avatar: CircleAvatar(
-                      radius: 12,
-                      backgroundColor: styleOf(t).color,
-                      child: SajilVehicleIcon(styleOf(t).vehicle,
-                          size: 16, color: styleOf(t).onColor),
-                    ),
-                    label: Text(context.tr(t.label)),
-                    selected: !vm.hiddenTypes.contains(t),
-                    onSelected: (_) => vm.toggleType(t),
-                    selectedColor: kCardActive,
-                    backgroundColor: kBg,
-                    checkmarkColor: kText,
-                    side: const BorderSide(color: kBorder),
-                  ),
                 FilterChip(
-                  avatar: const Icon(Icons.shield, size: 16, color: kViolet),
+                  avatar: const Icon(Icons.shield_outlined, size: 16, color: kText),
                   label: Text(context.tr('Safe stops only')),
                   selected: vm.safeStopsOnly,
                   onSelected: (_) => vm.toggleSafeStopsOnly(),
@@ -101,26 +92,6 @@ class VehicleLegend extends StatelessWidget {
             _favourites(context),
             const LowDataSwitch(),
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const Key('browse-routes'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const RouteDirectoryScreen()),
-                ),
-                icon: const Icon(Icons.route_outlined),
-                label: Text(context.tr('Browse routes')),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: kText,
-                  side: const BorderSide(color: kBorder, width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -209,7 +180,7 @@ class VehicleLegend extends StatelessWidget {
                     key: Key('chip-${f.id}'),
                     avatar: f.route != null
                         ? SajilVehicleIcon(sajilVehicleOf(f.route!.type), size: 18)
-                        : const Icon(Icons.place_outlined, size: 16, color: kViolet),
+                        : const Icon(Icons.place_outlined, size: 16, color: kText),
                     label: Text(context.tr(f.name), overflow: TextOverflow.ellipsis),
                     onPressed: () => onOpenFavourite?.call(f),
                     backgroundColor: kBg,
