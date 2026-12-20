@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:sajilyatra/l10n/language_toggle.dart';
+import 'package:sajilyatra/l10n/app_language.dart';
+import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/view/authentication/register_screen.dart';
 import 'package:sajilyatra/view/authentication/widgets/role_card.dart';
 
@@ -15,12 +18,13 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0E0F),
+      backgroundColor: kBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: const [LanguageToggle()],
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: kText),
           onPressed: () {
             Navigator.pop(context);
           },
@@ -32,20 +36,20 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Choose your profile',
+              Text(
+                context.tr('Choose your profile'),
                 style: TextStyle(
-                  color: Colors.white,
+                  color: kText,
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Select how you travel or operate in Kathmandu Valley so we can tailor fares and routes for you.',
+              Text(
+                context.tr('Select how you travel or operate in Kathmandu Valley so we can tailor fares and routes for you.'),
                 style: TextStyle(
-                  color: Color(0xFF8E999E),
+                  color: kMuted,
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -53,10 +57,10 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
 
               const SizedBox(height: 24),
 
-              const Text(
-                'SELECT ROLE',
+              Text(
+                context.tr('SELECT ROLE'),
                 style: TextStyle(
-                  color: Color(0xFF6F7B80),
+                  color: kMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
@@ -65,11 +69,15 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
 
               const SizedBox(height: 12),
 
-              // Role options
+              // Role options (scrolls on short phones)
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
               RoleCard(
                 icon: Icons.directions_bus_outlined,
-                title: 'Commuter',
-                subtitle: 'Regular daily passenger with standard fare',
+                title: context.tr('Commuter'),
+                subtitle: context.tr('Regular daily passenger with standard fare'),
                 isSelected: selectedRole == 'Commuter',
                 onTap: () {
                   setState(() {
@@ -80,8 +88,8 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               const SizedBox(height: 12),
               RoleCard(
                 icon: Icons.school_outlined,
-                title: 'Student',
-                subtitle: 'Eligible for 45% student fare discount',
+                title: context.tr('Student'),
+                subtitle: context.tr('Eligible for 45% student fare discount'),
                 isSelected: selectedRole == 'Student',
                 onTap: () {
                   setState(() {
@@ -92,8 +100,8 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               const SizedBox(height: 12),
               RoleCard(
                 icon: Icons.elderly_outlined,
-                title: 'Senior Citizen',
-                subtitle: 'Eligible for senior citizen fare concession',
+                title: context.tr('Senior Citizen'),
+                subtitle: context.tr('Eligible for senior citizen fare concession'),
                 isSelected: selectedRole == 'Senior Citizen',
                 onTap: () {
                   setState(() {
@@ -103,9 +111,21 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               ),
               const SizedBox(height: 12),
               RoleCard(
+                icon: Icons.accessible_outlined,
+                title: context.tr('Person with disability'),
+                subtitle: context.tr('Eligible for disability fare concession'),
+                isSelected: selectedRole == 'Person with disability',
+                onTap: () {
+                  setState(() {
+                    selectedRole = 'Person with disability';
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              RoleCard(
                 icon: Icons.badge_outlined,
-                title: 'Conductor / Driver',
-                subtitle: 'Share live vehicle location and manage routes',
+                title: context.tr('Conductor / Driver'),
+                subtitle: context.tr('Share live vehicle location and manage routes'),
                 isSelected: selectedRole == 'Conductor / Driver',
                 onTap: () {
                   setState(() {
@@ -114,7 +134,10 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                 },
               ),
 
-              const Spacer(),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
 
               // Continue button
               SizedBox(
@@ -130,15 +153,15 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF28B89D),
-                    foregroundColor: const Color(0xFF061310),
+                    backgroundColor: kAccent,
+                    foregroundColor: kOnAccent,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
-                  child: const Text(
-                    'Continue',
+                  child: Text(
+                    context.tr('Continue'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
