@@ -51,3 +51,6 @@ app.*.map.json
 **/.gradle/
 **/.idea/
 *.iml
+
+# AI assistant secrets (address + password), never commit
+ai_secrets.json

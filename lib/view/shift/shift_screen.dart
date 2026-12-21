@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:sajilyatra/view/profile/profile_icon_button.dart';
-import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/shift_model.dart';
+import 'package:sajilyatra/model/shift_record_model.dart';
+import 'package:sajilyatra/repository/shift_history_store.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 import 'package:sajilyatra/viewmodel/shift_view_model.dart';
@@ -12,8 +12,6 @@ import 'package:sajilyatra/repository/staff_sync_repo.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/view/staff/conductor_dashboard.dart';
 import 'package:sajilyatra/view/staff/driver_dashboard.dart';
-import 'package:sajilyatra/view/staff/staff_role_screen.dart';
-import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 
 class ShiftScreen extends StatefulWidget {
   const ShiftScreen({super.key});
@@ -71,6 +69,22 @@ class _ShiftScreenState extends State<ShiftScreen> {
     });
   }
 
+  /// Ends the shift and keeps it in the Activity list.
+  Future<void> _endShift() async {
+    final s = _vm.shift;
+    await _vm.end();
+    if (s == null) return;
+    await ShiftHistoryStore.instance.add(ShiftRecord(
+      vehicleName: s.vehicle.name,
+      plate: s.vehicle.plate,
+      from: s.route.from,
+      to: s.route.to,
+      role: _role,
+      startedAt: s.startedAt,
+      endedAt: DateTime.now(),
+    ));
+  }
+
   @override
   void dispose() {
     _vm.removeListener(_shareShift);
@@ -124,7 +138,6 @@ class _ShiftScreenState extends State<ShiftScreen> {
               backgroundColor: Colors.transparent,
               foregroundColor: kText,
               elevation: 0,
-              actions: const [ProfileIconButton(), LanguageToggle()],
               title: Text(
                 context.tr(
                   _role == 'Driver' ? 'Driver shift' : 'Conductor shift',
@@ -132,75 +145,10 @@ class _ShiftScreenState extends State<ShiftScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
-            bottomNavigationBar: NavigationBar(
-              backgroundColor: kCard,
-              indicatorColor: kAccent,
-              selectedIndex: 0,
-              onDestinationSelected: (i) {
-                if (i == 1) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const VehicleChoiceScreen(),
-                    ),
-                  );
-                }
-              },
-              destinations: [
-                NavigationDestination(
-                  icon: Icon(
-                    _role == 'Driver'
-                        ? Icons.drive_eta
-                        : Icons.confirmation_number_outlined,
-                  ),
-                  label: context.tr('My shift'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.map_outlined),
-                  label: context.tr('Map & routes'),
-                ),
-              ],
-            ),
             body: SafeArea(
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Row(
-                      children: [
-                        Chip(
-                          avatar: Icon(
-                            _role == 'Driver'
-                                ? Icons.drive_eta
-                                : Icons.confirmation_number_outlined,
-                            size: 18,
-                          ),
-                          label: Text(
-                            context.tr(_role),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          backgroundColor: kAccent,
-                          side: BorderSide.none,
-                        ),
-                        const SizedBox(width: 8),
-                        if (!_vm.isActive)
-                          TextButton(
-                            onPressed: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const StaffRoleScreen(fromProfile: true),
-                                ),
-                              );
-                              if (mounted) setState(() {});
-                            },
-                            child: Text(context.tr('Switch role')),
-                          ),
-                      ],
-                    ),
-                  ),
                   if (!_vm.isVerified)
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -352,7 +300,7 @@ class _ShiftScreenState extends State<ShiftScreen> {
                   SizedBox(
                     height: 54,
                     child: ElevatedButton(
-                      onPressed: _vm.isActive ? _vm.end : _vm.start,
+                      onPressed: _vm.isActive ? _endShift : _vm.start,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _vm.isActive ? kText : kAccent,
                         foregroundColor: _vm.isActive

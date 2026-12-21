@@ -3,7 +3,9 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
+import 'package:sajilyatra/model/profile_model.dart';
 import 'package:sajilyatra/view/home.dart';
+import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 
 /// Staff pick whether they work as the Driver or the Conductor. Shown once
 /// after the first login; Profile has a "Switch role" button for later.
@@ -18,11 +20,16 @@ class StaffRoleScreen extends StatelessWidget {
     if (fromProfile) {
       Navigator.pop(context);
     } else {
-      Navigator.pushAndRemoveUntil(
-        context,
+      // Home goes underneath; a new staff member is asked for the ID next.
+      final nav = Navigator.of(context);
+      nav.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => homeScreen()),
         (_) => false,
       );
+      if (ProfileStore.instance.status == VerificationStatus.notSubmitted) {
+        nav.push(MaterialPageRoute(
+            builder: (_) => const IdVerificationScreen(fromSignUp: true)));
+      }
     }
   }
 

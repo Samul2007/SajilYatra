@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
+import 'package:sajilyatra/view/assistant/assistant_screen.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
 import 'package:sajilyatra/view/routes/route_finder_screen.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
@@ -308,7 +309,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                           ),
                           child: const Row(
                               mainAxisSize: MainAxisSize.min,
-                              children: [SizedBox(height: 36), ProfileIconButton()]),
+                              children: [
+                                SizedBox(height: 36),
+                                _AskIconButton(),
+                                ProfileIconButton()
+                              ]),
                         ),
                         ]),
                         ),
@@ -502,6 +507,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       ],
     );
   }
+}
+
+/// Opens the AI travel assistant from the map.
+class _AskIconButton extends StatelessWidget {
+  const _AskIconButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        key: const Key('map-ask-ai'),
+        tooltip: context.tr('Ask SajilYatra'),
+        icon: const Icon(Icons.auto_awesome, color: kText, size: 20),
+        onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const AssistantScreen())),
+      );
 }
 
 /// A small pill on the map for a notice the user should not miss.

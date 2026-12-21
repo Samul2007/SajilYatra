@@ -107,7 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // sign-up form). Profiles that need an ID open the profile page at once.
     final nav = Navigator.of(context);
     goHome(context);
-    if (rolesNeedingId.contains(widget.role)) {
+    if (rolesNeedingId.contains(widget.role) && widget.role != 'Conductor / Driver') {
       nav.push(MaterialPageRoute(builder: (_) => const IdVerificationScreen(fromSignUp: true)));
     }
   }
@@ -266,6 +266,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           onPressed: () async {
                             // Remember the profile type the guest picked, so
                             // the fare checker can apply its concession.
+                            await AccountStore.instance.continueAsGuest();
                             await ProfileStore.instance.setRole(widget.role);
                             if (!context.mounted) return;
                             Navigator.push(

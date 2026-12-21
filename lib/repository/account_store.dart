@@ -33,6 +33,11 @@ class AccountStore extends ChangeNotifier {
   bool biometricEnabled = false;
   bool biometricAsked = false; // the "turn on fingerprint?" offer was answered
 
+  /// Whose data the phone is showing: the logged-in account, or 'guest'.
+  /// Rides and trip history are kept per scope, so one person's rides do not
+  /// show up for another.
+  String get scope => loggedIn ? (phone ?? email ?? 'guest') : 'guest';
+
   bool isRegistered(String number) =>
       known.any((u) => u.phone == number) || (phone != null && phone == number);
 
@@ -212,6 +217,14 @@ class AccountStore extends ChangeNotifier {
 
   Future<void> logOut() {
     loggedIn = false;
+    return _save();
+  }
+
+  /// "Continue as guest": nobody is logged in, so no name, number or email is
+  /// shown. The accounts on this phone are kept, so they can still log in.
+  Future<void> continueAsGuest() {
+    loggedIn = false;
+    name = phone = email = legalName = gender = null;
     return _save();
   }
 

@@ -23,7 +23,9 @@ int unresolvedReports() => ReportStore.instance.reports
 /// Inbox: every harassment and overcharge report the user made, newest first,
 /// each with its status.
 class InboxTab extends StatelessWidget {
-  const InboxTab({super.key});
+  /// Extra cards above the reports (staff get their ID status here).
+  final List<Widget> header;
+  const InboxTab({super.key, this.header = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +59,7 @@ class InboxTab extends StatelessWidget {
               style: const TextStyle(color: kMuted),
             ),
             const SizedBox(height: 16),
+            ...header,
             if (items.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 48),
