@@ -18,7 +18,7 @@ class GazetteInfo {
 }
 
 /// "Fare notice": the official fare table in a viewer you can scroll and zoom,
-/// with its source and date, available offline (US 5.5). Open to guests.
+/// with its source and checked date, available offline to guests (US 5.5).
 class GazetteScreen extends StatelessWidget {
   const GazetteScreen({super.key});
 
