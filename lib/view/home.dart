@@ -13,8 +13,7 @@ Widget homeScreen() => ProfileStore.instance.role == 'Conductor / Driver'
     : const VehicleChoiceScreen();
 
 /// After login or "Continue as guest": riders first choose their vehicle,
-/// conductors go straight to their shift. This also applies to guest riders.
-/// going back to login).
+/// conductors go straight to their shift. The login screen is removed.
 void goHome(BuildContext context) {
   // Bring this account's favourites from the server (does nothing for a guest).
   unawaited(FavouritesStore.instance.syncWithAccount());
