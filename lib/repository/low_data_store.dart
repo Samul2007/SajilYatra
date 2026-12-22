@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class LowDataStore extends ChangeNotifier {
   LowDataStore();
   static final instance = LowDataStore();
-  static const _key = 'low_data_mode';
+  static const _key = 'low_data_mode'; // SharedPreferences setting
 
   bool enabled = false;
 
