@@ -1,0 +1,2 @@
+.gitattributes text eol=lf
+docs/features/** text eol=lf
