@@ -14,7 +14,7 @@ import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 /// Bottom panel shown when no vehicle is selected: explains the icons and
-/// lets the user filter the map by vehicle type.
+/// lets the user filter visible vehicles by type.
 class VehicleLegend extends StatelessWidget {
   final LiveTrackingViewModel vm;
   final void Function(Favourite)? onOpenFavourite; // the map opens it
