@@ -19,7 +19,7 @@ class TripSnapshot {
   });
 }
 
-/// A trip the user chose to share.
+/// A shared trip with its route, vehicle and expiry time.
 class TripShare {
   final String token; // the secret part of the link
   final String routeName;
