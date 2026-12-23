@@ -5,7 +5,7 @@ import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/repository/vehicle_repo.dart';
 
-/// Fake bus that drives along [BusRoute.stops] forever, pausing at each stop.
+/// Fake bus that drives along the roads of a [BusRoute] forever, pausing at each stop.
 /// Replace with a real (Firebase / API) repository exposing the same
 /// `watch` method when a backend exists.
 class SimulatedVehicleRepository implements VehicleRepository {
@@ -22,15 +22,22 @@ class SimulatedVehicleRepository implements VehicleRepository {
 
   @override
   Stream<VehicleStatus> watch(BusRoute route) async* {
-    final pts = route.stops.map((s) => s.position).toList();
-    final cum = <double>[0]; // metres from the start to each stop
-    for (var i = 1; i < pts.length; i++) {
-      cum.add(cum.last + _distance(pts[i - 1], pts[i]));
+    // The road as one line, with how far along it each point and stop is.
+    final pts = <LatLng>[];
+    final cum = <double>[]; // metres from the start to each point
+    final stopAt = <double>[0]; // metres from the start to each stop
+    for (var i = 0; i < route.stops.length - 1; i++) {
+      for (final p in route.leg(i)) {
+        cum.add(pts.isEmpty ? 0 : cum.last + _distance(pts.last, p));
+        pts.add(p);
+      }
+      stopAt.add(cum.last);
     }
 
     final dt = tick.inMilliseconds / 1000 * timeScale;
     var traveled = 0.0;
     var next = 1; // index of the next stop
+    var seg = 0; // the road piece the vehicle is on: pts[seg] to pts[seg + 1]
     var dwell = 0; // ticks left standing at a stop
     var t = 0;
 
@@ -41,11 +48,12 @@ class SimulatedVehicleRepository implements VehicleRepository {
       } else {
         speed = 18 + 8 * sin(t / 6); // 10..26 km/h
         traveled += speed / 3.6 * dt;
-        if (traveled >= cum[next]) {
-          traveled = cum[next];
-          if (next == pts.length - 1) {
+        if (traveled >= stopAt[next]) {
+          traveled = stopAt[next];
+          if (next == route.stops.length - 1) {
             traveled = 0; // end of line: start over
             next = 1;
+            seg = 0;
           } else {
             next++;
           }
@@ -54,10 +62,14 @@ class SimulatedVehicleRepository implements VehicleRepository {
       }
       t++;
 
-      final seg = next - 1;
-      final frac = (traveled - cum[seg]) / (cum[next] - cum[seg]);
-      final a = pts[seg], b = pts[next];
-      final remainingKm = (cum[next] - traveled) / 1000;
+      while (seg < pts.length - 2 && cum[seg + 1] <= traveled) {
+        seg++;
+      }
+      final a = pts[seg], b = pts[seg + 1];
+      final length = cum[seg + 1] - cum[seg];
+      final frac =
+          length == 0 ? 0.0 : ((traveled - cum[seg]) / length).clamp(0.0, 1.0);
+      final remainingKm = (stopAt[next] - traveled) / 1000;
 
       yield VehicleStatus(
         position: LatLng(

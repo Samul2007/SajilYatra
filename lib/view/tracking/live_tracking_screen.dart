@@ -40,8 +40,14 @@ class LiveTrackingScreen extends StatefulWidget {
   /// the others again from the legend).
   final VehicleType? only;
 
+  /// When set, the map opens already following this vehicle.
+  final String? selectPlate;
+
   const LiveTrackingScreen(
-      {super.key, this.showVehicleTypeLabels = true, this.only});
+      {super.key,
+      this.showVehicleTypeLabels = true,
+      this.only,
+      this.selectPlate});
 
   @override
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
@@ -85,6 +91,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final only = widget.only;
     if (only != null) {
       _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
+    }
+    final plate = widget.selectPlate;
+    if (plate != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow(plate));
     }
   }
 
@@ -220,7 +230,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final picked = await Navigator.push<DirectoryRoute>(
         context, MaterialPageRoute(builder: (_) => const RouteFinderScreen()));
     if (picked == null || !mounted) return;
-    final r = _vm.routes.where((x) => x.plate == picked.plate).firstOrNull;
+    _follow(picked.plate);
+  }
+
+  void _follow(String plate) {
+    final r = _vm.routes.where((x) => x.plate == plate).firstOrNull;
     if (r != null) {
       _vm.hiddenTypes.remove(r.type);
       _select(r);
@@ -438,7 +452,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         if (sel != null)
           PolylineLayer(polylines: [
             Polyline(
-              points: sel.stops.map((s) => s.position).toList(),
+              points: sel.roadLine,
               strokeWidth: 5,
               color: kText,
             ),

@@ -55,6 +55,7 @@ export default {
         : 'Reply in English unless the user writes in Nepali, then reply in Nepali.',
       'Use ONLY the route, stop and fare data below. If the answer is not in it, say you do not know. Never invent buses, stops or prices.',
       'Keep answers short, friendly and simple (a few sentences).',
+      'If the question is unclear, for example it does not say where the user starts or where they are going, ask one short follow-up question instead of guessing.',
       'If the user seems in danger, tell them to use the SOS button in the app or call 100 (police).',
       '--- DATA ---',
       context || '(no data given)',

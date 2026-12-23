@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
+import 'package:sajilyatra/model/trip_question.dart';
 import 'package:sajilyatra/repository/ai_assistant_service.dart';
+import 'package:sajilyatra/repository/voice_input.dart';
+import 'package:sajilyatra/view/routes/route_finder_screen.dart';
+import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
 
 /// "Ask SajilYatra": chat in English or Nepali about routes, stops and fares.
 class AssistantScreen extends StatefulWidget {
   final AiAssistantService? service; // tests pass their own
-  const AssistantScreen({super.key, this.service});
+  final VoiceInput? voice;
+  const AssistantScreen({super.key, this.service, this.voice});
 
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
@@ -17,7 +22,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final _msgs = <ChatMessage>[];
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  late final VoiceInput _voice = widget.voice ?? VoiceInput();
   bool _busy = false;
+  bool _listening = false;
 
   static const _ideas = [
     'Which bus goes from Ratnapark to Koteshwor?',
@@ -27,6 +34,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   void dispose() {
+    _voice.stop();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -56,6 +64,54 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
     if (mounted) setState(() => _busy = false);
     _toEnd();
+  }
+
+  // Tap the mic and speak; the words go in the box to check before sending.
+  Future<void> _mic() async {
+    if (_listening) return _voice.stop();
+    final denied = context.tr('Voice input is not available on this phone.');
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _listening = true);
+    final ok = await _voice.listen(
+      nepali: AppLanguage.instance.isNepali,
+      onText: (text, _) {
+        if (mounted) _input.text = text;
+      },
+      onStop: () {
+        if (mounted) setState(() => _listening = false);
+      },
+      onError: (code) {
+        if (!mounted) return;
+        // Show the code too, so a problem can be told apart from silence.
+        final why = code == 'error_no_match' || code == 'error_speech_timeout'
+            ? context.tr("I didn't hear anything. Try again.")
+            : '${context.tr('Voice input did not work.')} ($code)';
+        messenger.showSnackBar(SnackBar(content: Text(why)));
+      },
+    );
+    if (!ok && mounted) {
+      setState(() => _listening = false);
+      messenger.showSnackBar(SnackBar(content: Text(denied)));
+    }
+  }
+
+  // The trip named in the latest question, if the answer to it has arrived.
+  (String, String)? get _trip {
+    if (_busy || _msgs.isEmpty || _msgs.last.isError) return null;
+    final asked = _msgs.lastWhere((m) => m.fromUser);
+    return stopsInQuestion(asked.text);
+  }
+
+  Future<void> _openFinder(String from, String to) async {
+    final picked = await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => RouteFinderScreen(from: from, to: to)));
+    if (picked == null || !mounted) return;
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => LiveTrackingScreen(selectPlate: picked.plate)));
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -98,6 +154,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         children: [
                           for (final m in _msgs) _bubble(m),
                           if (_busy) _typing(),
+                          if (_trip case (final from, final to))
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: ActionChip(
+                                key: const Key('assistant-open-finder'),
+                                avatar: const Icon(Icons.search,
+                                    size: 18, color: kText),
+                                label: Text(context.tr('Open in Route finder')),
+                                backgroundColor: kCard,
+                                side: const BorderSide(color: kBorder),
+                                onPressed: () => _openFinder(from, to),
+                              ),
+                            ),
                         ],
                       ),
           ),
@@ -173,7 +242,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               onSubmitted: _send,
               cursorColor: kText,
               decoration: InputDecoration(
-                hintText: context.tr('Ask a question'),
+                hintText: context.tr(_listening ? 'Listening...' : 'Ask a question'),
                 filled: true,
                 fillColor: kCard,
                 contentPadding:
@@ -191,6 +260,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           ),
           const SizedBox(width: 8),
+          IconButton(
+            key: const Key('assistant-mic'),
+            tooltip: context.tr('Speak'),
+            onPressed: _ai.isConfigured && !_busy ? _mic : null,
+            icon: Icon(_listening ? Icons.stop_circle : Icons.mic,
+                color: _listening ? Colors.red : kText),
+          ),
           IconButton.filled(
             key: const Key('assistant-send'),
             style: IconButton.styleFrom(

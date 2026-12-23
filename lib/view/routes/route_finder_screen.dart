@@ -38,7 +38,9 @@ List<RouteMatch> findRoutes(
 class RouteFinderScreen extends StatefulWidget {
   final RouteDirectoryStore? store; // tests pass their own
   final FavouritesStore? favourites;
-  const RouteFinderScreen({super.key, this.store, this.favourites});
+  final String? from, to; // filled in when opened from the assistant
+  const RouteFinderScreen(
+      {super.key, this.store, this.favourites, this.from, this.to});
 
   @override
   State<RouteFinderScreen> createState() => _RouteFinderScreenState();
@@ -64,7 +66,10 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   void initState() {
     super.initState();
     _loadRecent();
-    _toFocus.requestFocus();
+    _from.text = widget.from ?? '';
+    _to.text = widget.to ?? '';
+    // Both given: go straight to the results, with no keyboard in the way.
+    if (widget.from == null || widget.to == null) _toFocus.requestFocus();
   }
 
   Future<void> _loadRecent() async {
