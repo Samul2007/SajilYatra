@@ -24,3 +24,6 @@ const rolesNeedingId = {
   'Person with disability',
   'Conductor / Driver',
 };
+
+/// What a 'Conductor / Driver' profile actually does on the vehicle.
+const staffRoles = ['Driver', 'Conductor'];

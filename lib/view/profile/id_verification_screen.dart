@@ -7,17 +7,15 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/model/profile_model.dart';
-import 'package:sajilyatra/repository/account_store.dart';
-import 'package:sajilyatra/view/safety/emergency_contacts_screen.dart';
-import 'package:sajilyatra/view/safety/panic_settings_screen.dart';
-import 'package:sajilyatra/view/safety/reports_screen.dart';
-import 'package:sajilyatra/view/safety/sos_recordings_screen.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
-import 'package:sajilyatra/view/authentication/logout.dart';
+import 'package:sajilyatra/view/staff/staff_role_screen.dart';
 
 /// Choose a profile type and upload an ID photo (US 1.3).
 class IdVerificationScreen extends StatelessWidget {
-  const IdVerificationScreen({super.key});
+  /// True right after sign-up: once the ID is sent, the page closes and the
+  /// user lands on Home (which sits underneath).
+  final bool fromSignUp;
+  const IdVerificationScreen({super.key, this.fromSignUp = false});
 
   Future<void> _pick(BuildContext context, ImageSource source) async {
     final store = ProfileStore.instance;
@@ -26,7 +24,14 @@ class IdVerificationScreen extends StatelessWidget {
     try {
       final file = await ImagePicker()
           .pickImage(source: source, maxWidth: 1600, imageQuality: 80);
-      if (file != null) await store.submitId(file.path);
+      if (file != null) {
+        await store.submitId(file.path);
+        if (fromSignUp && context.mounted) {
+          messenger.showSnackBar(SnackBar(
+              content: Text(context.tr('ID sent. We will let you know once it is verified.'))));
+          Navigator.pop(context);
+        }
+      }
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
@@ -52,28 +57,61 @@ class IdVerificationScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(context.tr('Profile type'),
-                    style: const TextStyle(
-                        color: kText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final r in profileRoles)
-                      ChoiceChip(
-                        label: Text(context.tr(r)),
-                        selected: store.role == r,
-                        onSelected: (_) => store.setRole(r),
-                        selectedColor: kAccent,
-                        backgroundColor: kCard,
-                        labelStyle: const TextStyle(color: kText),
-                        side: const BorderSide(color: kBorder),
+                if (store.isStaff) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                            '${context.tr('Role')}: ${context.tr(store.staffRole ?? 'Conductor / Driver')}',
+                            style: const TextStyle(
+                                color: kText,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700)),
                       ),
-                  ],
-                ),
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    const StaffRoleScreen(fromProfile: true))),
+                        child: Text(context.tr('Switch role')),
+                      ),
+                    ],
+                  ),
+                ] else if (store.needsId) ...[
+                  // Student, senior or disability: the type was chosen at sign-up,
+                  // so only the ID is left to do here.
+                  Text(
+                      '${context.tr('Profile type')}: ${context.tr(store.role)}',
+                      key: const Key('profile-type-label'),
+                      style: const TextStyle(
+                          color: kText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700)),
+                ] else ...[
+                Text(context.tr('Profile type'),
+                      style: const TextStyle(
+                          color: kText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final r in profileRoles)
+                        ChoiceChip(
+                          label: Text(context.tr(r)),
+                          selected: store.role == r,
+                          onSelected: (_) => store.setRole(r),
+                          selectedColor: kAccent,
+                          backgroundColor: kCard,
+                          labelStyle: const TextStyle(color: kText),
+                          side: const BorderSide(color: kBorder),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 24),
                 if (!store.needsId)
                   Text(
@@ -169,69 +207,6 @@ class IdVerificationScreen extends StatelessWidget {
                       ],
                     ),
                   ],
-                ],
-                const SizedBox(height: 32),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const EmergencyContactsScreen())),
-                  icon: const Icon(Icons.contact_phone_outlined),
-                  label: Text(context.tr('Emergency contacts')),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: kText,
-                      side: const BorderSide(color: kBorder, width: 1.5),
-                      minimumSize: const Size.fromHeight(48)),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const PanicSettingsScreen())),
-                  icon: const Icon(Icons.vibration),
-                  label: Text(context.tr('Panic alert')),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: kText,
-                      side: const BorderSide(color: kBorder, width: 1.5),
-                      minimumSize: const Size.fromHeight(48)),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ReportsScreen())),
-                  icon: const Icon(Icons.report_outlined),
-                  label: Text(context.tr('Report harassment')),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: kText,
-                      side: const BorderSide(color: kBorder, width: 1.5),
-                      minimumSize: const Size.fromHeight(48)),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const SosRecordingsScreen())),
-                  icon: const Icon(Icons.mic_none),
-                  label: Text(context.tr('SOS recordings')),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: kText,
-                      side: const BorderSide(color: kBorder, width: 1.5),
-                      minimumSize: const Size.fromHeight(48)),
-                ),
-                if (AccountStore.instance.loggedIn) ...[
-                  const SizedBox(height: 32),
-                  OutlinedButton.icon(
-                    onPressed: () => confirmLogOut(context),
-                    icon: const Icon(Icons.logout),
-                    label: Text(context.tr('Log out')),
-                    style: OutlinedButton.styleFrom(
-                        foregroundColor: kText,
-                        side: const BorderSide(color: kBorder, width: 1.5),
-                        minimumSize: const Size.fromHeight(48)),
-                  ),
                 ],
               ],
             );
