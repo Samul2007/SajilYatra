@@ -25,4 +25,26 @@ void main() {
       isTrue,
     );
   });
+
+  test('it waits 15 updates (15 seconds) at every stop', () async {
+    final route = BusRoute.kalankiKoteshwor;
+    final updates = await SimulatedVehicleRepository(
+      tick: const Duration(milliseconds: 1),
+      timeScale: 100000,
+    ).watch(route).take(200).toList();
+    // The lengths of the unbroken runs of standing still, except a cut-off one.
+    final waits = <int>[];
+    var run = 0;
+    for (final u in updates) {
+      if (u.isStanding) {
+        run++;
+      } else if (run > 0) {
+        waits.add(run);
+        run = 0;
+      }
+    }
+    expect(waits, isNotEmpty);
+    // 30 = the last stop and then the first one, back to back.
+    expect(waits.every((w) => w == 15 || w == 30), isTrue, reason: '$waits');
+  });
 }

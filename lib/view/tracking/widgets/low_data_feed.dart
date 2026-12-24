@@ -42,7 +42,7 @@ class LowDataSwitch extends StatelessWidget {
 }
 
 /// Low-data mode (US 6.4): the live screen as a text list, with no map tiles.
-/// Each text row shows a vehicle, its next stop, arrival time and occupancy.
+/// Each row is a vehicle with its next stop, arrival time and how full it is.
 class LowDataFeed extends StatelessWidget {
   final LiveTrackingViewModel vm;
   final LowDataStore? store; // tests pass their own

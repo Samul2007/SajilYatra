@@ -30,26 +30,13 @@ class VehicleSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = status;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-      decoration: const BoxDecoration(
-        color: kBg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 12)],
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: kBorder, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
             const SizedBox(height: 14),
             Row(
               children: [
