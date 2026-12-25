@@ -103,6 +103,11 @@ class _SajilYatraLoaderState extends State<SajilYatraLoader> with TickerProvider
   Future<void> _exit() async {
     if (_exiting) return;
     _exiting = true;
+    // Let the logo finish drawing before fading, even if loading was quick.
+    if (!_still && !_intro.isCompleted) {
+      await _intro.forward().orCancel.catchError((_) {});
+      if (!mounted) return;
+    }
     await _fade.forward().orCancel.catchError((_) {});
     if (mounted) widget.onFinished?.call();
   }

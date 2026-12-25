@@ -51,3 +51,6 @@ app.*.map.json
 **/.gradle/
 **/.idea/
 *.iml
+
+# Local API credentials used with --dart-define-from-file
+secrets.local.json

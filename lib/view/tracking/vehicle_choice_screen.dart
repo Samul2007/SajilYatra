@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
-import 'package:sajilyatra/l10n/language_toggle.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
-import 'package:sajilyatra/view/authentication/logout.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
 import 'package:sajilyatra/view/widgets/vehicle_banner.dart';
 
@@ -39,7 +37,6 @@ class VehicleChoiceScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        actions: const [LogOutButton(), LanguageToggle()],
       ),
       body: SafeArea(
         child: Padding(
@@ -96,22 +93,38 @@ class _VehicleCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(label,
-                    style: const TextStyle(
-                        color: kText, fontSize: 20, fontWeight: FontWeight.w700)),
-              ),
-              // The animated picture sits next to the name.
-              SizedBox(
-                width: 170,
-                child: VehicleBanner(picture, width: 170, idle: true),
-              ),
-            ],
-          ),
+        // The picture takes most of the card; the name sits on its left.
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final pictureWidth = box.maxWidth * 0.64;
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: Text(label,
+                        style: const TextStyle(
+                            color: kText,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: SizedBox(
+                      width: pictureWidth,
+                      child: VehicleBanner(picture,
+                          width: pictureWidth, idle: true),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

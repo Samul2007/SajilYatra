@@ -103,11 +103,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: const TextStyle(color: Colors.white)),
       ),
     );
+    // Home goes underneath, so back from the profile lands there (not on the
+    // sign-up form). Profiles that need an ID open the profile page at once.
+    final nav = Navigator.of(context);
+    goHome(context);
     if (rolesNeedingId.contains(widget.role)) {
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => const IdVerificationScreen()));
-    } else {
-      goHome(context);
+      nav.push(MaterialPageRoute(builder: (_) => const IdVerificationScreen(fromSignUp: true)));
     }
   }
 
