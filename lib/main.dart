@@ -9,6 +9,10 @@ import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/fare_data_store.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
+import 'package:sajilyatra/repository/trip_share_service.dart';
+import 'package:sajilyatra/repository/tips_store.dart';
+import 'package:sajilyatra/repository/trip_history_store.dart';
+import 'package:sajilyatra/repository/shift_history_store.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
 import 'package:sajilyatra/repository/panic_service.dart';
@@ -43,6 +47,19 @@ Future<void> startUp() async {
   await FavouritesStore.instance.load();
   await FareDataStore.instance.load();
   await LowDataStore.instance.load();
+  await TripShareService.instance.load();
+  await TipsStore.instance.load();
+  await TripHistoryStore.instance.load();
+  await ShiftHistoryStore.instance.load();
+  // Rides and history belong to whoever is logged in: reload when that changes.
+  var scope = AccountStore.instance.scope;
+  AccountStore.instance.addListener(() {
+    if (AccountStore.instance.scope == scope) return;
+    scope = AccountStore.instance.scope;
+    TripShareService.instance.load();
+    TripHistoryStore.instance.load();
+    ShiftHistoryStore.instance.load();
+  });
   await RouteDirectoryStore.instance.load();
   await OverchargeReportStore.instance.load();
   await StopSafetyStore.instance.load();

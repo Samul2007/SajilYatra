@@ -228,13 +228,13 @@ void main() {
     testWidgets('board, share, stop sharing, leave', (tester) async {
       final service = QuietService(repository: repo, clock: () => now);
       await pump(tester, service);
-      expect(find.text('Board this'), findsOneWidget);
+      expect(find.text("I'm on this vehicle"), findsOneWidget);
       expect(find.text('Share my trip'), findsNothing);
 
-      await tester.tap(find.text('Board this'));
+      await tester.tap(find.text("I'm on this vehicle"));
       await tester.pump();
       expect(find.text('Share my trip'), findsOneWidget);
-      expect(find.text('Leave this ride'), findsOneWidget);
+      expect(find.text('I got off'), findsOneWidget);
 
       await tester.tap(find.text('Share my trip'));
       await tester.pumpAndSettle();
@@ -248,17 +248,17 @@ void main() {
       expect(service.isSharing, isFalse);
       expect(find.text('Share my trip'), findsOneWidget);
 
-      await tester.tap(find.text('Leave this ride'));
+      await tester.tap(find.text('I got off'));
       await tester.pumpAndSettle();
-      expect(find.text('Board this'), findsOneWidget);
+      expect(find.text("I'm on this vehicle"), findsOneWidget);
     });
 
-    testWidgets('another vehicle on your ride shows only Board this',
+    testWidgets('another vehicle on your ride shows only the board button',
         (tester) async {
       final service = QuietService(repository: repo, clock: () => now)
         ..board(BusRoute.ratnaparkBhaktapur);
       await pump(tester, service);
-      expect(find.text('Board this'), findsOneWidget);
+      expect(find.text("I'm on this vehicle"), findsOneWidget);
     });
   });
 

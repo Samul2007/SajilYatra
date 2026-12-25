@@ -14,12 +14,12 @@ class StopMarker extends StatelessWidget {
     if (evening && tags.isSafe) {
       return Container(
         decoration: BoxDecoration(
-          color: kViolet,
+          color: kText,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 2),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
         ),
-        child: const Icon(Icons.shield, size: 18, color: Colors.white),
+        child: const Icon(Icons.shield, size: 18, color: kAccent),
       );
     }
     return Center(
@@ -29,7 +29,7 @@ class StopMarker extends StatelessWidget {
         decoration: BoxDecoration(
           color: evening ? kBorder : kBg,
           shape: BoxShape.circle,
-          border: Border.all(color: evening ? kMuted : kViolet, width: 2),
+          border: Border.all(color: evening ? kMuted : kText, width: 2),
         ),
       ),
     );

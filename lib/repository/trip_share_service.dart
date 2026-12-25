@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/trip_share_model.dart';
 import 'package:sajilyatra/model/vehicle_status_model.dart';
+import 'package:sajilyatra/model/trip_record_model.dart';
+import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
+import 'package:sajilyatra/repository/trip_history_store.dart';
 import 'package:sajilyatra/repository/trip_share_repo.dart';
 import 'package:sajilyatra/repository/trip_share_repo_impl.dart';
 
@@ -29,24 +33,94 @@ class TripShareService extends ChangeNotifier {
   final Duration validFor; // the link stops working after this
 
   BusRoute? boarded; // the ride the user is on
+  DateTime? boardedAt;
   TripShare? share; // non-null while sharing
   VehicleStatus? _latest;
   DateTime? _lastPush;
 
   bool get isSharing => share != null;
 
+  /// The last ride the user took, for "Ride again" on Home.
+  BusRoute? lastRide;
+
+  // Saved per account (see AccountStore.scope).
+  String get _boardedKey => 'ride_boarded_plate:${AccountStore.instance.scope}';
+  String get _lastKey => 'ride_last_plate:${AccountStore.instance.scope}';
+  String get _atKey => 'ride_boarded_at:${AccountStore.instance.scope}';
+
+  BusRoute? _byPlate(String? plate) {
+    for (final r in BusRoute.all) {
+      if (r.plate == plate) return r;
+    }
+    return null;
+  }
+
+  /// Brings back a ride that was still on when the app closed, so the SOS
+  /// button is there again until the user taps "I got off".
+  Future<void> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      boarded = _byPlate(p.getString(_boardedKey));
+      lastRide = _byPlate(p.getString(_lastKey));
+      boardedAt = DateTime.tryParse(p.getString(_atKey) ?? '');
+      share = null;
+      if (boarded != null) boardedAt ??= _now();
+      notifyListeners();
+    } catch (_) {} // nothing saved: no ride
+  }
+
+  Future<void> _saveRide() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      boarded == null
+          ? await p.remove(_boardedKey)
+          : await p.setString(_boardedKey, boarded!.plate);
+      boardedAt == null
+          ? await p.remove(_atKey)
+          : await p.setString(_atKey, boardedAt!.toIso8601String());
+      lastRide == null
+          ? await p.remove(_lastKey)
+          : await p.setString(_lastKey, lastRide!.plate);
+    } catch (_) {} // not saving is fine: the ride still holds this session
+  }
+
   /// The user got on [route]. (Sharing a different ride first ends the old one.)
   void board(BusRoute route) {
-    if (boarded != route) stopSharing();
+    if (boarded != route) {
+      stopSharing();
+      _recordRide(); // getting on another vehicle ends the previous ride
+      boardedAt = _now();
+    }
     boarded = route;
+    lastRide = route;
     notifyListeners();
+    _saveRide();
   }
 
   /// The user got off: the ride and any sharing end.
   Future<void> leave() async {
     await stopSharing();
+    _recordRide();
     boarded = null;
+    boardedAt = null;
     notifyListeners();
+    _saveRide();
+  }
+
+  /// Adds the ride that is ending to the Activity history.
+  void _recordRide() {
+    final r = boarded;
+    final at = boardedAt;
+    if (r == null || at == null) return;
+    TripHistoryStore.instance.add(TripRecord(
+      plate: r.plate,
+      vehicleName: r.vehicleName,
+      from: r.from,
+      to: r.to,
+      type: r.type.name,
+      boardedAt: at,
+      leftAt: _now(),
+    ));
   }
 
   Future<void> startSharing() async {

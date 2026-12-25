@@ -44,7 +44,7 @@ class TripActions extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(28)),
               ),
-              child: Text(context.tr('Board this'),
+              child: Text(context.tr("I'm on this vehicle"),
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.w600)),
             ),
@@ -107,7 +107,7 @@ class TripActions extends StatelessWidget {
             ],
             TextButton(
               onPressed: trips.leave,
-              child: Text(context.tr('Leave this ride'),
+              child: Text(context.tr('I got off'),
                   style: const TextStyle(color: kMuted)),
             ),
           ],

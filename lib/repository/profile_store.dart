@@ -9,8 +9,11 @@ class ProfileStore extends ChangeNotifier {
   static final instance = ProfileStore();
 
   String role = 'Commuter';
+  String? staffRole; // 'Driver' or 'Conductor', chosen once after the first login
   String? idPhotoPath; // shortcut: the picker's temp path, copy it to app storage with a backend
   VerificationStatus status = VerificationStatus.notSubmitted;
+
+  bool get isStaff => role == 'Conductor / Driver';
 
   bool get needsId => rolesNeedingId.contains(role);
 
@@ -25,6 +28,8 @@ class ProfileStore extends ChangeNotifier {
       final p = await SharedPreferences.getInstance();
       final savedRole = p.getString('profile_role');
       if (savedRole != null && profileRoles.contains(savedRole)) role = savedRole;
+      final savedStaff = p.getString('staff_role');
+      if (savedStaff != null && staffRoles.contains(savedStaff)) staffRole = savedStaff;
       idPhotoPath = p.getString('profile_id_path');
       status = VerificationStatus.values.firstWhere(
         (s) => s.name == p.getString('profile_id_status'),
@@ -37,8 +42,23 @@ class ProfileStore extends ChangeNotifier {
   Future<void> setRole(String newRole) async {
     if (newRole == role) return;
     role = newRole;
+    staffRole = null;
     idPhotoPath = null;
     status = VerificationStatus.notSubmitted;
+    await _save();
+  }
+
+  /// The ID no longer matches (e.g. the legal name changed): upload it again.
+  Future<void> clearVerification() async {
+    if (status == VerificationStatus.notSubmitted && idPhotoPath == null) return;
+    idPhotoPath = null;
+    status = VerificationStatus.notSubmitted;
+    await _save();
+  }
+
+  Future<void> setStaffRole(String r) async {
+    if (!isStaff || !staffRoles.contains(r) || r == staffRole) return;
+    staffRole = r;
     await _save();
   }
 
@@ -61,6 +81,11 @@ class ProfileStore extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setString('profile_role', role);
+      if (staffRole == null) {
+        await p.remove('staff_role');
+      } else {
+        await p.setString('staff_role', staffRole!);
+      }
       await p.setString('profile_id_status', status.name);
       if (idPhotoPath == null) {
         await p.remove('profile_id_path');

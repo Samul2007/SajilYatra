@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
+import 'package:sajilyatra/view/assistant/assistant_screen.dart';
+import 'package:sajilyatra/model/route_directory_model.dart';
+import 'package:sajilyatra/view/routes/route_finder_screen.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
 import 'package:sajilyatra/model/offline_map_model.dart';
-import 'package:sajilyatra/view/offline/offline_map_screen.dart';
 import 'package:sajilyatra/model/nearby_stops_model.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
@@ -14,10 +18,10 @@ import 'package:sajilyatra/view/tracking/widgets/low_data_feed.dart';
 import 'package:sajilyatra/model/stop_safety_model.dart';
 import 'package:sajilyatra/repository/stop_safety_store.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
+import 'package:sajilyatra/repository/trip_share_service.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/stop_sheet.dart';
-import 'package:sajilyatra/view/profile/id_verification_screen.dart';
-import 'package:sajilyatra/l10n/language_toggle.dart';
+import 'package:sajilyatra/view/profile/profile_icon_button.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -38,8 +42,17 @@ class LiveTrackingScreen extends StatefulWidget {
   /// the others again from the legend).
   final VehicleType? only;
 
+  final LocationProvider? location; // tests pass their own
+
+  /// When set, the map opens already following this vehicle.
+  final String? selectPlate;
+
   const LiveTrackingScreen(
-      {super.key, this.showVehicleTypeLabels = true, this.only});
+      {super.key,
+      this.showVehicleTypeLabels = true,
+      this.only,
+      this.selectPlate,
+      this.location});
 
   @override
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
@@ -48,7 +61,24 @@ class LiveTrackingScreen extends StatefulWidget {
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   final _map = MapController();
   late final LiveTrackingViewModel _vm;
-  bool _expanded = false; // true = map fills the whole screen
+  // The bottom panel's height below its handle: 0 (just the handle), half or tall.
+  double _panelH = -1; // -1 = not set yet, starts at half
+  bool _dragging = false;
+
+  double _half(BuildContext c) => MediaQuery.sizeOf(c).height * 0.32;
+  double _tall(BuildContext c) => MediaQuery.sizeOf(c).height * 0.62;
+
+  /// The nearest of the three heights; a quick fling moves one step.
+  double _snap(BuildContext c, double h, double velocity) {
+    final stops = [0.0, _half(c), _tall(c)];
+    var nearest = 0;
+    for (var i = 1; i < 3; i++) {
+      if ((stops[i] - h).abs() < (stops[nearest] - h).abs()) nearest = i;
+    }
+    if (velocity < -700) return stops[(nearest + (h >= stops[nearest] ? 1 : 0)).clamp(0, 2)];
+    if (velocity > 700) return stops[(nearest - (h <= stops[nearest] ? 1 : 0)).clamp(0, 2)];
+    return stops[nearest];
+  }
   bool _mapOffline = false; // map pictures could not be downloaded
   bool _findingStops = false;
   Timer? _offlineTimer;
@@ -66,6 +96,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final only = widget.only;
     if (only != null) {
       _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
+    }
+    _locate();
+    final plate = widget.selectPlate;
+    if (plate != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow(plate));
     }
   }
 
@@ -170,7 +205,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
                         safe ? Icons.shield_outlined : Icons.place_outlined,
-                        color: safe ? kViolet : kMuted,
+                        color: safe ? kText : kMuted,
                       ),
                       title: Text(item.stop.name,
                           style: const TextStyle(
@@ -196,8 +231,25 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     );
   }
 
+  // "Route finder": pick a start and an end stop, then follow a bus that goes there.
+  Future<void> _openFinder() async {
+    final picked = await Navigator.push<DirectoryRoute>(
+        context, MaterialPageRoute(builder: (_) => const RouteFinderScreen()));
+    if (picked == null || !mounted) return;
+    _follow(picked.plate);
+  }
+
+  void _follow(String plate) {
+    final r = _vm.routes.where((x) => x.plate == plate).firstOrNull;
+    if (r != null) {
+      _vm.hiddenTypes.remove(r.type);
+      _select(r);
+    }
+  }
+
   void _select(BusRoute r) {
     _vm.select(r);
+    if (_panelH < _half(context)) setState(() => _panelH = _half(context));
     final s = _vm.statuses[r];
     if (s != null) _map.move(s.position, max(_map.camera.zoom, 14));
   }
@@ -228,6 +280,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   void dispose() {
+    _moves?.cancel();
     LowDataStore.instance.removeListener(_lowDataChanged);
     _offlineTimer?.cancel();
     _vm.dispose();
@@ -239,6 +292,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   Widget build(BuildContext context) => _mapScaffold(context);
 
   Widget _mapScaffold(BuildContext context) {
+    if (_panelH < 0) _panelH = _half(context);
     return Scaffold(
       backgroundColor: kBg,
       body: Column(
@@ -269,62 +323,25 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         Flexible(
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Container(
+                          padding: const EdgeInsets.only(left: 12),
                           decoration: BoxDecoration(
                             color: kBg.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const LanguageToggle(),
-                        ),
-                        const SizedBox(width: 8),
-                        CircleAvatar(
-                          backgroundColor: kBg.withValues(alpha: 0.85),
-                          child: IconButton(
-                            key: const Key('offline-map'),
-                            tooltip: context.tr('Offline map'),
-                            icon: const Icon(Icons.download_for_offline_outlined,
-                                color: kText),
-                            onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => const OfflineMapsScreen())),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: ListenableBuilder(
-                          listenable: _vm,
-                          builder: (context, _) => Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: kBg.withValues(alpha: 0.85),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                                _vm.selected == null
-                                    ? context.tr('Tap a vehicle to follow it')
-                                    : context.tr('Following {}',
-                                        [context.tr(_vm.selected!.vehicleName)]),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: kViolet,
-                                    fontWeight: FontWeight.w600)),
-                          ),
-                        ),
+                          child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(height: 36),
+                                _AskIconButton(),
+                                ProfileIconButton()
+                              ]),
                         ),
                         ]),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    // The vehicles are simulated until a real backend exists.
-                    _Notice(
-                        icon: Icons.science_outlined,
-                        text: context.tr(
-                            'Demo data: vehicles are simulated, not real buses.')),
                     if (_mapOffline) ...[
-                      const SizedBox(height: 6),
                       _Notice(
                           icon: Icons.wifi_off,
                           text: context.tr(
@@ -334,10 +351,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     ),
                   ),
                 ),
-                const Positioned(left: 12, bottom: 28, child: SosButton()),
+                // SOS is only there while the user is on a vehicle ("I'm on this vehicle").
+                Positioned(
+                  left: 12,
+                  bottom: 28,
+                  child: ListenableBuilder(
+                    listenable: TripShareService.instance,
+                    builder: (context, _) =>
+                        TripShareService.instance.boarded == null
+                            ? const SizedBox.shrink()
+                            : const SosButton(),
+                  ),
+                ),
                 Positioned(
                   right: 12,
-                  bottom: 172,
+                  bottom: 76,
                   child: FloatingActionButton.small(
                     heroTag: 'nearby-stops',
                     backgroundColor: kBg,
@@ -355,7 +383,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 ),
                 Positioned(
                   right: 12,
-                  bottom: 124,
+                  bottom: 28,
                   child: FloatingActionButton.small(
                     heroTag: 'fare-checker',
                     backgroundColor: kBg,
@@ -368,59 +396,66 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     child: const Icon(Icons.payments_outlined),
                   ),
                 ),
-                Positioned(
-                  right: 12,
-                  bottom: 76,
-                  child: FloatingActionButton.small(
-                    heroTag: 'profile',
-                    backgroundColor: kBg,
-                    foregroundColor: kText,
-                    tooltip: context.tr('My profile'),
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const IdVerificationScreen())),
-                    child: const Icon(Icons.person_outline),
-                  ),
-                ),
-                Positioned(
-                  right: 12,
-                  bottom: 28,
-                  child: FloatingActionButton.small(
-                    heroTag: 'expand-map',
-                    backgroundColor: kAccent,
-                    foregroundColor: kOnAccent,
-                    tooltip: context.tr(_expanded ? 'Show details' : 'Full-screen map'),
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    child: Icon(
-                        _expanded ? Icons.fullscreen_exit : Icons.fullscreen),
-                  ),
-                ),
               ],
             ),
           ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            child: _expanded
-                ? const SizedBox(width: double.infinity)
-                : ListenableBuilder(
-                    listenable: Listenable.merge([_vm, SeatStatusStore.instance]),
-                    builder: (context, _) {
-                      final r = _vm.selected;
-                      return r == null
-                          ? VehicleLegend(
-                              vm: _vm, onOpenFavourite: _openFavourite)
-                          : VehicleSheet(
-                              route: r,
-                              status: _vm.statuses[r],
-                              seat: SeatStatusStore.instance.of(r),
-                            );
-                    },
-                  ),
+          // Pull this panel down to a thin handle to see more of the map.
+          _PullPanel(
+            height: _panelH,
+            dragging: _dragging,
+            onDrag: (dy) => setState(() {
+              _dragging = true;
+              _panelH = (_panelH - dy).clamp(0.0, _tall(context));
+            }),
+            onDragEnd: (velocity) => setState(() {
+              _dragging = false;
+              _panelH = _snap(context, _panelH, velocity);
+            }),
+            onTapHandle: () =>
+                setState(() => _panelH = _panelH > 0 ? 0 : _half(context)),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_vm, SeatStatusStore.instance]),
+              builder: (context, _) {
+                final r = _vm.selected;
+                return r == null
+                    ? VehicleLegend(
+                        vm: _vm,
+                        onOpenFavourite: _openFavourite,
+                        onSearch: _openFinder)
+                    : VehicleSheet(
+                        route: r,
+                        status: _vm.statuses[r],
+                        seat: SeatStatusStore.instance.of(r),
+                      );
+              },
+            ),
           ),
         ],
       ),
     );
+  }
+
+  LatLng? _me; // where the user is, once the phone knows
+  StreamSubscription<Position>? _moves;
+
+  // Show the user on the map, open it there, and keep the dot up to date.
+  Future<void> _locate() async {
+    final here =
+        await (widget.location ?? LocationProvider.device()).current();
+    if (here == null || !mounted) return;
+    setState(() => _me = here);
+    // A vehicle being followed keeps the camera.
+    if (_vm.selected == null && widget.selectPlate == null) {
+      try {
+        _map.move(here, 15);
+      } catch (_) {} // the map is not on screen (low-data mode)
+    }
+    if (widget.location != null) return;
+    _moves = Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(distanceFilter: 10))
+        .listen((p) {
+      if (mounted) setState(() => _me = LatLng(p.latitude, p.longitude));
+    }, onError: (_) {});
   }
 
   Widget _buildMap() {
@@ -447,9 +482,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         if (sel != null)
           PolylineLayer(polylines: [
             Polyline(
-              points: sel.stops.map((s) => s.position).toList(),
+              points: sel.roadLine,
               strokeWidth: 5,
-              color: kViolet,
+              color: kText,
             ),
           ]),
         // US 4.5: informal stops, in a different shape and colour.
@@ -475,6 +510,25 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               ),
             ),
         ]),
+        if (_me != null)
+          MarkerLayer(markers: [
+            Marker(
+              point: _me!,
+              width: 22,
+              height: 22,
+              child: Container(
+                key: const Key('you-are-here'),
+                decoration: BoxDecoration(
+                  color: Colors.blue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black26, blurRadius: 6)
+                  ],
+                ),
+              ),
+            ),
+          ]),
         MarkerLayer(markers: [
           for (final stop in uniqueStops(_vm.routes))
             if (!_vm.safeStopsOnly ||
@@ -518,6 +572,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 }
 
+/// Opens the AI travel assistant from the map.
+class _AskIconButton extends StatelessWidget {
+  const _AskIconButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        key: const Key('map-ask-ai'),
+        tooltip: context.tr('Ask SajilYatra'),
+        icon: const Icon(Icons.auto_awesome, color: kText, size: 20),
+        onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const AssistantScreen())),
+      );
+}
+
 /// A small pill on the map for a notice the user should not miss.
 class _Notice extends StatelessWidget {
   final IconData icon;
@@ -541,6 +609,76 @@ class _Notice extends StatelessWidget {
                   color: kOnAccent, fontSize: 12, fontWeight: FontWeight.w600)),
         ),
       ]),
+    );
+  }
+}
+
+/// The panel at the bottom of the map: a handle to drag (or tap) and the
+/// content below it, which is as tall as [height] lets it be.
+class _PullPanel extends StatelessWidget {
+  final double height;
+  final bool dragging;
+  final ValueChanged<double> onDrag;
+  final ValueChanged<double> onDragEnd;
+  final VoidCallback onTapHandle;
+  final Widget child;
+  const _PullPanel({
+    required this.height,
+    required this.dragging,
+    required this.onDrag,
+    required this.onDragEnd,
+    required this.onTapHandle,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: kBg,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 12)],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              key: const Key('panel-handle'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onTapHandle,
+              onVerticalDragUpdate: (d) => onDrag(d.delta.dy),
+              onVerticalDragEnd: (d) => onDragEnd(d.primaryVelocity ?? 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 28,
+                child: Center(
+                  child: Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                        color: kBorder, borderRadius: BorderRadius.circular(3)),
+                  ),
+                ),
+              ),
+            ),
+
+            AnimatedContainer(
+              key: const Key('panel-body'),
+              duration: dragging ? Duration.zero : const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              height: height,
+              child: ClipRect(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: child,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
