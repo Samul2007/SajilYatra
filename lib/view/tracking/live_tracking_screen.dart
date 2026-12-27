@@ -28,11 +28,14 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/gps_road_snapper.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_legend.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_sheet.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
+
+final _knownRoadLines = [for (final route in BusRoute.all) route.roadLine];
 
 class LiveTrackingScreen extends StatefulWidget {
   /// Kept so lib/view/driver/shift_setup_screen.dart (Samul) still compiles.
@@ -458,9 +461,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   // Show the user on the map, open it there, and keep the dot up to date.
   Future<void> _locate() async {
-    final here =
+    final fix =
         await (widget.location ?? LocationProvider.device()).current();
-    if (here == null || !mounted) return;
+    if (fix == null || !mounted) return;
+    final here = snapToRoad(fix, _knownRoadLines);
     setState(() => _me = here);
     // A vehicle being followed keeps the camera.
     if (_vm.selected == null && widget.selectPlate == null) {
@@ -472,7 +476,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     _moves = Geolocator.getPositionStream(
             locationSettings: const LocationSettings(distanceFilter: 10))
         .listen((p) {
-      if (mounted) setState(() => _me = LatLng(p.latitude, p.longitude));
+      if (mounted) {
+        final fix = LatLng(p.latitude, p.longitude);
+        setState(() => _me = snapToRoad(fix, _knownRoadLines));
+      }
     }, onError: (_) {});
   }
 

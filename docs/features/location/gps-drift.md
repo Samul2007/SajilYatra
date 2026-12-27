@@ -1,3 +1,2 @@
-GPS drift may place a live position away from the road.
-The snap-to-road approach can match a reliable fix to a nearby road segment.
-Keep the original fix when no nearby road match is reliable.
+Live tracking snaps GPS fixes to the nearest bundled bus-road segment within 45 metres.
+Fixes farther from the known road network stay at their original GPS position.
