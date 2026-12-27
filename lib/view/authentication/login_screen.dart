@@ -1,194 +1,275 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:sajilyatra/constants/app_colors.dart';
+import 'package:sajilyatra/l10n/app_language.dart';
+import 'package:sajilyatra/l10n/language_toggle.dart';
+import 'package:sajilyatra/model/phone_model.dart';
+import 'package:sajilyatra/repository/account_store.dart';
+import 'package:sajilyatra/repository/biometric_auth.dart';
+import 'package:sajilyatra/repository/google_auth.dart';
+import 'package:sajilyatra/view/authentication/widgets/otp_step.dart';
+import 'package:sajilyatra/view/home.dart';
 
+/// Passwordless login: an OTP sent to the registered number, or fingerprint /
+/// Face ID once the user has turned it on. A failed fingerprint falls back to OTP.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final BiometricAuth? biometric; // tests pass a fake one
+  final GoogleAuth? googleAuth; // tests pass a fake one
+  const LoginScreen({super.key, this.biometric, this.googleAuth});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool _obscure = true;
+  final _phone = TextEditingController();
+  late final _biometric = widget.biometric ?? BiometricAuth();
+  final _account = AccountStore.instance;
 
-  static const Color _bg = Color(0xFF0B1415);
-  static const Color _card = Color(0xFF121C1D);
-  static const Color _border = Color(0xFF1F2D2E);
-  static const Color _teal = Color(0xFF2DB9A1);
-  static const Color _orange = Color(0xFFE8793A);
-  static const Color _grey = Color(0xFF8A9A9B);
+  bool _otpSent = false;
+  bool _bioAvailable = false;
+  String? _error; // a key into the translation table
 
-  InputDecoration _fieldDecoration(String label, IconData icon, {Widget? suffix}) {
-    OutlineInputBorder border(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c, width: 1.2),
+  @override
+  void initState() {
+    super.initState();
+    _biometric.isAvailable().then((ok) {
+      if (mounted) setState(() => _bioAvailable = ok);
+    });
+  }
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    super.dispose();
+  }
+
+  String get _number => _phone.text.trim();
+
+  bool _checking = false; // looking the number up
+
+  Future<void> _sendOtp() async {
+    if (_checking) return;
+    if (!isNepaliMobile(_number)) {
+      return setState(() => _error = 'Enter a valid mobile number (starts with 98 or 97)');
+    }
+    setState(() => _checking = true);
+    final found = await _account.findAccount(_number); // here, or on the server
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (!found) {
+      return setState(
+          () => _error = 'This number is not registered. Sign up first.');
+    }
+    setState(() {
+      _otpSent = true;
+      _error = null;
+    });
+  }
+
+  Future<void> _loggedIn() async {
+    await _account.switchTo(phone: _number); // this number's account, on a shared phone
+    await _account.logIn();
+    await _offerBiometric();
+    if (mounted) goHome(context);
+  }
+
+  /// After the first login, offer fingerprint / Face ID if the phone has it.
+  Future<void> _offerBiometric() async {
+    if (!_bioAvailable || _account.biometricEnabled || _account.biometricAsked) {
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('Faster login next time?')),
+        content: Text(context.tr(
+            'Turn on fingerprint / Face ID to log in without waiting for a code.')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.tr('Not now'))),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.tr('Enable'))),
+        ],
+      ),
     );
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: _grey),
-      prefixIcon: Icon(icon, color: _grey),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: _card,
-      enabledBorder: border(_border),
-      focusedBorder: border(_teal),
-    );
+    if (!mounted) return;
+    // Check once that it works before turning it on.
+    final works = yes == true &&
+        await _biometric.authenticate(
+            context.tr('Confirm your fingerprint or face to log in'));
+    await _account.setBiometric(works);
+  }
+
+  Future<void> _loginWithGoogle() async {
+    try {
+      final google = await (widget.googleAuth ?? GoogleAuth()).signIn();
+      if (google == null || !mounted) return; // the user closed the page
+      await _account.signInWithGoogle(name: google.name, email: google.email);
+      if (mounted) goHome(context);
+    } catch (e) {
+      debugPrint('Google sign-in failed: $e'); // the real reason, for the debug console
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.tr('Google sign-in did not work. Try again.'))));
+    }
+  }
+
+  Future<void> _loginWithBiometric() async {
+    final reason = context.tr('Confirm your fingerprint or face to log in');
+    if (await _biometric.authenticate(reason)) {
+      await _account.logIn();
+      if (mounted) goHome(context);
+      return;
+    }
+    // Failed or cancelled: fall back to an OTP for the registered number.
+    if (!mounted) return;
+    _phone.text = _account.phone ?? '';
+    setState(() {
+      _otpSent = true;
+      _error = 'Fingerprint did not work. Log in with an OTP instead.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: kBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        foregroundColor: kText,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        actions: const [LanguageToggle()],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 10),
-            const Text(
-              'Welcome back',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'स्वागत छ',
-              style: TextStyle(
-                color: _orange,
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Sign in to keep tracking every ride across the Valley.',
-              style: TextStyle(color: _grey, fontSize: 13, height: 1.4),
-            ),
-            const SizedBox(height: 32),
-            TextField(
-              keyboardType: TextInputType.emailAddress,
-              style: const TextStyle(color: Colors.white),
-              cursorColor: _teal,
-              decoration: _fieldDecoration('Email', Icons.email_outlined),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              obscureText: _obscure,
-              style: const TextStyle(color: Colors.white),
-              cursorColor: _teal,
-              decoration: _fieldDecoration(
-                'Password',
-                Icons.lock_outline,
-                suffix: IconButton(
-                  icon: Icon(
-                    _obscure ? Icons.visibility_off : Icons.visibility,
-                    color: _grey,
-                  ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {},
-                child: const Text(
-                  'Forgot password?',
-                  style: TextStyle(color: _teal, fontSize: 12),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _teal,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                ),
-                onPressed: () {},
-                child: const Text(
-                  'Log in',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            const Row(
-              children: [
-                Expanded(child: Divider(color: _border, thickness: 1, height: 1)),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('OR', style: TextStyle(color: _grey, fontSize: 12)),
-                ),
-                Expanded(child: Divider(color: _border, thickness: 1, height: 1)),
-              ],
-            ),
-            const SizedBox(height: 22),
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {},
-              child: Container(
-                height: 56,
-                decoration: BoxDecoration(
-                  color: _card,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _border, width: 1.2),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.fingerprint, color: _teal, size: 28),
-                    SizedBox(width: 12),
-                    Text(
-                      'Sign in with biometrics',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.tr('Sign in'),
+                  style: const TextStyle(
+                      color: kText, fontSize: 28, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(context.tr('Welcome back'),
+                  style: const TextStyle(color: kMuted, fontSize: 16)),
+              const SizedBox(height: 28),
+              if (_otpSent)
+                OtpStep(
+                  phone: _number,
+                  message: _error, // the fingerprint fallback notice, if any
+                  onVerified: _loggedIn,
+                  onChangeNumber: () => setState(() {
+                    _otpSent = false;
+                    _error = null;
+                  }),
+                )
+              else ...[
+                TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  maxLength: 10,
+                  style: const TextStyle(color: kText),
+                  cursorColor: kViolet,
+                  decoration: InputDecoration(
+                    hintText: context.tr('Phone number'),
+                    hintStyle: const TextStyle(color: kMuted),
+                    counterText: '',
+                    filled: true,
+                    fillColor: kCard,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: kBorder, width: 1.5),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "Don't have an account? ",
-                    style: TextStyle(color: _grey, fontSize: 12),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: kViolet, width: 2),
+                    ),
                   ),
-                  GestureDetector(
-                    onTap: () {},
-                    child: const Text(
-                      'Sign up',
-                      style: TextStyle(
-                        color: _teal,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(context.tr(_error!),
+                        style: TextStyle(color: Colors.red.shade700)),
+                  ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: _checking ? null : _sendOtp,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kAccent,
+                      foregroundColor: kOnAccent,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28)),
+                    ),
+                    child: Text(context.tr('Send OTP'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: _loginWithGoogle,
+                    icon: const Icon(Icons.g_mobiledata, size: 28),
+                    label: Text(context.tr('Continue with Google')),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: kText,
+                      side: const BorderSide(color: kBorder, width: 1.5),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28)),
+                    ),
+                  ),
+                ),
+                if (_bioAvailable && _account.biometricEnabled) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      onPressed: _loginWithBiometric,
+                      icon: const Icon(Icons.fingerprint),
+                      label: Text(
+                          context.tr('Log in with fingerprint / Face ID')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: kText,
+                        side: const BorderSide(color: kBorder, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28)),
                       ),
                     ),
                   ),
                 ],
+              ],
+              const SizedBox(height: 20),
+              Center(
+                child: GestureDetector(
+                  onTap: () => Navigator.maybePop(context),
+                  child: Text.rich(
+                    TextSpan(
+                      text: context.tr("Don't have an account? "),
+                      style: const TextStyle(color: kMuted),
+                      children: [
+                        TextSpan(
+                            text: context.tr('Sign up'),
+                            style: const TextStyle(
+                                color: kViolet, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-          ],
+            ],
+          ),
         ),
       ),
     );

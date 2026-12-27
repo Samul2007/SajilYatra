@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:sajilyatra/view/authentication/login_screen.dart';
+import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/view/authentication/role_select.dart';
 import 'package:sajilyatra/view/authentication/widgets/language_card.dart';
@@ -11,7 +13,12 @@ class LanguageSelectScreen extends StatefulWidget {
 }
 
 class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
-  String selectedLanguage = 'English';
+  Widget _logoPart(String name, double width) => Image.asset(
+        'assets/images/$name.png',
+        width: width,
+        color: kBg,
+        colorBlendMode: BlendMode.multiply,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -23,57 +30,22 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Spacer(flex: 2),
+              // Empty on purpose: the vehicle goes here later.
+              const Spacer(flex: 4),
 
-              // Logo box
-              Container(
-                width: 64,
-                height: 64,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFFFE552),
-                      kAccent,
-                    ],
-                  ),
-                ),
-                child: Image.asset(
-                  'assets/icons/s.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Title & Devanagari subtitle
-              const Text(
-                'Sajil Yatra',
-                style: TextStyle(
-                  color: kText,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'सजिल यात्रा',
-                style: TextStyle(
-                  color: kViolet,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              // Our logo, cut into icon / name / small caption so all three are
+              // left-aligned. The white picture background is multiplied with the cream.
+              _logoPart('logo_icon', 59),
+              const SizedBox(height: 8),
+              _logoPart('logo_name', 110),
+              const SizedBox(height: 8),
+              _logoPart('logo_sub', 68),
 
               const SizedBox(height: 12),
 
               // Tagline
-              const Text(
-                'Every bus, micro and Safa Tempo in Kathmandu Valley, live on one map.',
+              Text(
+                context.tr('Every bus, micro and Safa Tempo in Kathmandu Valley, live on one map.'),
                 style: TextStyle(
                   color: kMuted,
                   fontSize: 14,
@@ -84,8 +56,8 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
               const SizedBox(height: 28),
 
               // Section header
-              const Text(
-                'CHOOSE YOUR LANGUAGE',
+              Text(
+                context.tr('CHOOSE YOUR LANGUAGE'),
                 style: TextStyle(
                   color: kMuted,
                   fontSize: 12,
@@ -99,22 +71,14 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
               // Language options
               LanguageCard(
                 label: 'English',
-                isSelected: selectedLanguage == 'English',
-                onTap: () {
-                  setState(() {
-                    selectedLanguage = 'English';
-                  });
-                },
+                isSelected: !AppLanguage.instance.isNepali,
+                onTap: () => AppLanguage.instance.setNepali(false),
               ),
               const SizedBox(height: 12),
               LanguageCard(
                 label: 'नेपाली',
-                isSelected: selectedLanguage == 'नेपाली',
-                onTap: () {
-                  setState(() {
-                    selectedLanguage = 'नेपाली';
-                  });
-                },
+                isSelected: AppLanguage.instance.isNepali,
+                onTap: () => AppLanguage.instance.setNepali(true),
               ),
 
               const Spacer(flex: 4),
@@ -140,8 +104,8 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
-                  child: const Text(
-                    'Get started',
+                  child: Text(
+                    context.tr('Get started'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -156,19 +120,18 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
-                    'Already have an account? ',
+                  Text(
+                    context.tr('Already have an account? '),
                     style: TextStyle(
                       color: kMuted,
                       fontSize: 13,
                     ),
                   ),
                   GestureDetector(
-                    onTap: () {
-                      // TODO: Navigate to login screen
-                    },
-                    child: const Text(
-                      'Log in',
+                    onTap: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => LoginScreen())),
+                    child: Text(
+                      context.tr('Log in'),
                       style: TextStyle(
                         color: kViolet,
                         fontSize: 13,
