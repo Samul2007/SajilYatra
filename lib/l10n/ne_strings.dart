@@ -666,6 +666,16 @@ const neStrings = <String, String>{
   'Big Bus': 'ठूलो बस',
   'Microbus': 'माइक्रोबस',
   'Safa Tempo': 'सफा टेम्पो',
+  'Recognise a vehicle': 'सवारीको प्रकार पहिचान गर्नुहोस्',
+  'Choose a photo or take one to identify the vehicle type.':
+      'सवारीको प्रकार पहिचान गर्न फोटो छान्नुहोस् वा खिच्नुहोस्।',
+  'Your photo is sent to the recognition service for analysis. This app does not save it.':
+      'तपाईंको फोटो पहिचान सेवामा विश्लेषणका लागि पठाइन्छ। यो एपले यसलाई सुरक्षित गर्दैन।',
+  'Recognising vehicle...': 'सवारी पहिचान हुँदैछ...',
+  'Vehicle not recognised': 'सवारी पहिचान भएन',
+  'Confidence': 'विश्वास स्तर',
+  'Check the result before using it for a decision.':
+      'कुनै निर्णय लिनुअघि नतिजा जाँच गर्नुहोस्।',
   'Empty': 'खाली',
   'Standing': 'उभिएर',
   'Packed': 'खचाखच',

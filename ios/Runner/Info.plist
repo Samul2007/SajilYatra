@@ -72,5 +72,9 @@
 	<string>So you can ask the SajilYatra assistant by voice.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>So you can ask the SajilYatra assistant by voice and record audio during an SOS.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to identify a public transport vehicle.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select a vehicle photo for recognition.</string>
 </dict>
 </plist>
