@@ -33,6 +33,7 @@ import 'package:sajilyatra/repository/seat_status_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_legend.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_sheet.dart';
+import 'package:sajilyatra/view/tracking/vehicle_recognition_sheet.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
 
 final _knownRoadLines = [for (final route in BusRoute.all) route.roadLine];
@@ -282,6 +283,15 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     });
   }
 
+  void _openVehicleRecognition() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: kBg,
+      builder: (_) => const VehicleRecognitionSheet(),
+    );
+  }
+
   @override
   void dispose() {
     _moves?.cancel();
@@ -332,11 +342,19 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             color: kBg.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Row(
+                          child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 SizedBox(height: 36),
                                 _AskIconButton(),
+                                IconButton(
+                                  tooltip: context.tr('Recognise a vehicle'),
+                                  onPressed: _openVehicleRecognition,
+                                  icon: const Icon(
+                                    Icons.add_a_photo_outlined,
+                                    color: kText,
+                                  ),
+                                ),
                                 ProfileIconButton()
                               ]),
                         ),
