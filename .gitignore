@@ -54,3 +54,4 @@ app.*.map.json
 
 # Local API credentials used with --dart-define-from-file
 secrets.local.json
+ai_secrets.json
