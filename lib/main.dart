@@ -6,6 +6,7 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/firebase_options.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
+import 'package:sajilyatra/repository/crowd_history_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/fare_data_store.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
@@ -51,6 +52,7 @@ Future<void> startUp() async {
   await TipsStore.instance.load();
   await TripHistoryStore.instance.load();
   await ShiftHistoryStore.instance.load();
+  await CrowdHistoryStore.instance.load();
   // Rides and history belong to whoever is logged in: reload when that changes.
   var scope = AccountStore.instance.scope;
   AccountStore.instance.addListener(() {

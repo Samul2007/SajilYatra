@@ -77,6 +77,7 @@ const neStrings = <String, String>{
   'Voice input did not work.': 'आवाजबाट लेख्न सकिएन।',
   'Voice input is not available on this phone.': 'यो फोनमा आवाजबाट लेख्न मिल्दैन।',
   'Open in Route finder': 'रुट खोजीमा खोल्नुहोस्',
+  'Seats: likely {} (predicted)': 'सिट: सायद {} (अनुमान)',
   'Thinking...': 'सोच्दै...',
   'The assistant is not available right now.': 'सहायक अहिले उपलब्ध छैन।',
   'The assistant is not set up on this build yet.': 'यो संस्करणमा सहायक अझै तयार छैन।',
