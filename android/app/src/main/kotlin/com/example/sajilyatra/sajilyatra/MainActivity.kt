@@ -21,6 +21,18 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sajilyatra/alarm")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        AlarmPlayer.start(this, call.argument("title"), call.argument("text"))
+                        result.success(null)
+                    }
+                    "stop" -> { AlarmPlayer.stop(this); result.success(null) }
+                    "allowNotifications" -> { allowNotifications(); result.success(null) }
+                    else -> result.notImplemented()
+                }
+            }
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sajilyatra/panic")
         channel = ch
         ch.setMethodCallHandler { call, result ->
@@ -53,6 +65,18 @@ class MainActivity : FlutterFragmentActivity() {
                 "stopSosRecording" -> result.success(stopSosRecording())
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /** Android 13 and later ask before an app may show notifications. */
+    private fun allowNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST
+            )
         }
     }
 
@@ -161,5 +185,6 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val SMS_REQUEST = 1001
         private const val AUDIO_REQUEST = 1002
+        private const val NOTIFICATION_REQUEST = 1003
     }
 }

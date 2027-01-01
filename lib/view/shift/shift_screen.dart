@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/route_gap.dart';
 import 'package:sajilyatra/model/shift_model.dart';
 import 'package:sajilyatra/model/shift_record_model.dart';
 import 'package:sajilyatra/repository/shift_history_store.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/profile/id_verification_screen.dart';
 import 'package:sajilyatra/viewmodel/shift_view_model.dart';
+import 'package:sajilyatra/view/shift/partner_status.dart';
 import 'package:sajilyatra/repository/staff_sync_repo.dart';
 import 'package:sajilyatra/repository/account_store.dart';
 import 'package:sajilyatra/view/staff/conductor_dashboard.dart';
 import 'package:sajilyatra/view/staff/driver_dashboard.dart';
+import 'package:sajilyatra/view/safety/sos_button.dart';
 
 class ShiftScreen extends StatefulWidget {
   const ShiftScreen({super.key});
@@ -26,7 +32,15 @@ class _ShiftScreenState extends State<ShiftScreen> {
   );
   final _sync = StaffSyncRepo.current();
   Shift? _joined; // the shift this phone has told the others about
-  Stream<Crew>? _crew;
+  StreamSubscription<Crew>? _crewSub;
+  StreamSubscription<List<OtherVehicle>>? _othersSub;
+  Crew? _crew;
+  List<OtherVehicle>? _others; // null until the server has answered
+  bool _othersFailed = false;
+  Timer? _tick; // keeps "2 min ago" and the gap current
+  String? _sentProgress;
+  LatLng? _sentPosition;
+  DateTime? _sentAt;
 
   String get _role => ProfileStore.instance.staffRole ?? 'Driver';
 
@@ -34,6 +48,11 @@ class _ShiftScreenState extends State<ShiftScreen> {
   void initState() {
     super.initState();
     _vm.addListener(_shareShift);
+    _tick = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted || !_vm.isActive) return;
+      _publish();
+      setState(() {});
+    });
   }
 
   /// Tells the server when this phone starts or ends a shift, so the driver and
@@ -42,14 +61,121 @@ class _ShiftScreenState extends State<ShiftScreen> {
     final s = _vm.shift;
     if (s != null && _joined == null) {
       _joined = s;
-      _crew = _sync.watchCrew(s);
       _sync.join(s, _role, AccountStore.instance.name ?? _role);
+      _crewSub = _sync.watchCrew(s).listen(_onCrew, onError: (_) {});
+      if (_role == 'Driver') {
+        _othersSub = _sync.watchOthers(s).listen(
+          (v) {
+            if (mounted) setState(() => _others = v);
+          },
+          onError: (Object e) {
+            debugPrint('Could not read the other vehicles: $e');
+            if (mounted) setState(() => _othersFailed = true);
+          },
+        );
+      }
     } else if (s == null && _joined != null) {
       _sync.leave(_joined!, _role);
-      _sync.setIssue(_joined!, null);
-      _joined = null;
-      _crew = null;
+      _stopWatching();
     }
+    _publish();
+  }
+
+  void _stopWatching() {
+    _crewSub?.cancel();
+    _othersSub?.cancel();
+    _joined = null;
+    _crew = null;
+    _others = null;
+    _othersFailed = false;
+    _sentProgress = null;
+    _sentPosition = null;
+    _sentAt = null;
+  }
+
+  void _onCrew(Crew crew) {
+    if (!mounted) return;
+    setState(() => _crew = crew);
+    if (_role != 'Driver') {
+      _vm.tally?.sawDriverTrips(
+        crew.driver == null ? null : crew.trips ?? 0,
+      );
+    }
+  }
+
+  /// The driver's next stop, and position while on a trip.
+  void _publish() {
+    final s = _vm.shift, trip = _vm.trip;
+    if (s == null || trip == null || _role != 'Driver') return;
+    final next = trip.tripOn ? trip.stops[trip.stop].name : null;
+    final progress = '$next|${trip.trips}';
+    if (progress != _sentProgress) {
+      _sentProgress = progress;
+      _sync.setProgress(s, next, trip.trips);
+    }
+    // The position leaves the phone only during a trip.
+    final p = trip.tripOn ? _vm.lastPoint?.position : null;
+    final now = DateTime.now();
+    if (p == null) {
+      if (_sentPosition != null) _sync.setPosition(s, null, trip.forward);
+      _sentPosition = null;
+      _sentAt = null;
+      return;
+    }
+    final age = _sentAt == null ? null : now.difference(_sentAt!).inSeconds;
+    // Every 10 s while moving, every 30 s while standing so it stays fresh.
+    if (age != null && (age < 10 || (age < 30 && p == _sentPosition))) return;
+    _sentPosition = p;
+    _sentAt = now;
+    _sync.setPosition(s, p, trip.forward);
+  }
+
+  /// The distance to the vehicle ahead, or null when not on a trip.
+  String? _gap(BuildContext context) {
+    final trip = _vm.trip, p = _vm.lastPoint;
+    if (trip == null || !trip.tripOn || p == null) return null;
+    // Never say the road is clear when we could not look.
+    if (_othersFailed) return context.tr('Not available');
+    final others = _others;
+    if (others == null) return null;
+    final ahead = vehicleAhead(
+      p.position,
+      trip.forward,
+      trip.route.roadLine,
+      others,
+      DateTime.now(),
+    );
+    if (ahead == null) return context.tr('None ahead');
+    final distance = ahead.metres < 1000
+        ? context.tr('{} m', [ahead.metres.round()])
+        : context.tr('{} km', [(ahead.metres / 1000).toStringAsFixed(1)]);
+    return '$distance · ${context.tr(ahead.name)}';
+  }
+
+  /// What the other person on this vehicle is telling us.
+  Widget _partnerStrip(BuildContext context) {
+    final status = partnerStatus(
+      _crew,
+      driving: _role == 'Driver',
+      now: DateTime.now(),
+    );
+    return Container(
+      key: const Key('partnerStrip'),
+      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: kCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: status.alert ? Colors.red.shade700 : kBorder,
+          width: 1.5,
+        ),
+      ),
+      child: Text(
+        status.text,
+        style: const TextStyle(color: kText, fontWeight: FontWeight.w700),
+      ),
+    );
   }
 
   Future<void> _openProfile() async {
@@ -72,6 +198,11 @@ class _ShiftScreenState extends State<ShiftScreen> {
   /// Ends the shift and keeps it in the Activity list.
   Future<void> _endShift() async {
     final s = _vm.shift;
+    final conductor = _role != 'Driver';
+    final tally = _vm.tally;
+    final trips = conductor
+        ? (tally?.sawDriver ?? false ? tally!.trips : null)
+        : _vm.trip?.trips;
     await _vm.end();
     if (s == null) return;
     await ShiftHistoryStore.instance.add(ShiftRecord(
@@ -82,11 +213,42 @@ class _ShiftScreenState extends State<ShiftScreen> {
       role: _role,
       startedAt: s.startedAt,
       endedAt: DateTime.now(),
+      trips: trips,
+      passengers: conductor ? tally?.passengers : null,
+      cash: conductor ? tally?.cash : null,
     ));
+    if (!conductor || tally == null || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(c.tr('Shift summary')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(c.tr('Trips: {}', [trips ?? '–'])),
+            Text(c.tr('Passengers: {}', [tally.passengers])),
+            const SizedBox(height: 8),
+            Text(
+              c.tr('Cash to hand over: Rs {}', [tally.cash]),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(c.tr('Done')),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   void dispose() {
+    _tick?.cancel();
+    _stopWatching();
     _vm.removeListener(_shareShift);
     _vm.dispose();
     super.dispose();
@@ -145,10 +307,13 @@ class _ShiftScreenState extends State<ShiftScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
+            floatingActionButton: const SosButton(),
             body: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                // Room at the bottom so the SOS button covers nothing.
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
                 children: [
+                  if (_vm.isActive) _partnerStrip(context),
                   if (!_vm.isVerified)
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -259,43 +424,35 @@ class _ShiftScreenState extends State<ShiftScreen> {
                                 : '${p.position.latitude.toStringAsFixed(5)}, ${p.position.longitude.toStringAsFixed(5)} · ${context.tr('{} km/h', [p.speedKmh.round()])}',
                             style: const TextStyle(color: kText),
                           ),
+                          if (_vm.correctedMetres > 0) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              context.tr('Corrected to the road ({} m)', [
+                                _vm.correctedMetres,
+                              ]),
+                              style: const TextStyle(color: kMuted),
+                            ),
+                          ],
                         ],
                       ),
-                    ),
-                  if (_vm.isActive && _crew != null)
-                    StreamBuilder<Crew>(
-                      stream: _crew,
-                      builder: (context, snap) {
-                        final c = snap.data;
-                        final other = _role == 'Driver'
-                            ? c?.conductor
-                            : c?.driver;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Text(
-                            other == null
-                                ? context.tr(
-                                    _role == 'Driver'
-                                        ? 'No conductor on this vehicle yet'
-                                        : 'No driver on this vehicle yet',
-                                  )
-                                : context.tr(
-                                    _role == 'Driver'
-                                        ? 'Conductor on board: {}'
-                                        : 'Driver on board: {}',
-                                    [other],
-                                  ),
-                            style: const TextStyle(color: kMuted),
-                          ),
-                        );
-                      },
                     ),
                   if (_vm.isActive)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
                       child: _role == 'Driver'
-                          ? DriverDashboard(shift: _vm.shift!, sync: _sync)
-                          : ConductorDashboard(shift: _vm.shift!, sync: _sync),
+                          ? DriverDashboard(
+                              shift: _vm.shift!,
+                              sync: _sync,
+                              trip: _vm.trip,
+                              gap: _gap(context),
+                              breakDue: _vm.breakDue,
+                              onBreakTaken: _vm.tookBreak,
+                            )
+                          : ConductorDashboard(
+                              shift: _vm.shift!,
+                              sync: _sync,
+                              tally: _vm.tally,
+                            ),
                     ),
                   SizedBox(
                     height: 54,

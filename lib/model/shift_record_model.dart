@@ -7,6 +7,9 @@ class ShiftRecord {
   final String role; // 'Driver' or 'Conductor'
   final DateTime startedAt;
   final DateTime endedAt;
+  final int? trips; // null = not known
+  final int? passengers; // conductor only
+  final int? cash; // rupees, conductor only
 
   const ShiftRecord({
     required this.vehicleName,
@@ -16,6 +19,9 @@ class ShiftRecord {
     required this.role,
     required this.startedAt,
     required this.endedAt,
+    this.trips,
+    this.passengers,
+    this.cash,
   });
 
   Duration get duration => endedAt.difference(startedAt);
@@ -28,6 +34,9 @@ class ShiftRecord {
         'role': role,
         'startedAt': startedAt.toIso8601String(),
         'endedAt': endedAt.toIso8601String(),
+        'trips': trips,
+        'passengers': passengers,
+        'cash': cash,
       };
 
   factory ShiftRecord.fromJson(Map<String, dynamic> m) => ShiftRecord(
@@ -38,5 +47,8 @@ class ShiftRecord {
         role: m['role'] as String,
         startedAt: DateTime.parse(m['startedAt'] as String),
         endedAt: DateTime.parse(m['endedAt'] as String),
+        trips: m['trips'] as int?,
+        passengers: m['passengers'] as int?,
+        cash: m['cash'] as int?,
       );
 }

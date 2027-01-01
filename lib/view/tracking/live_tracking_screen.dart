@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:sajilyatra/repository/location_repo.dart';
+import 'package:sajilyatra/repository/phone_gps.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
 import 'package:sajilyatra/view/assistant/assistant_screen.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
@@ -40,6 +43,8 @@ class LiveTrackingScreen extends StatefulWidget {
   /// the others again from the legend).
   final VehicleType? only;
 
+  final LocationProvider? location; // tests pass their own
+
   /// When set, the map opens already following this vehicle.
   final String? selectPlate;
 
@@ -47,7 +52,8 @@ class LiveTrackingScreen extends StatefulWidget {
       {super.key,
       this.showVehicleTypeLabels = true,
       this.only,
-      this.selectPlate});
+      this.selectPlate,
+      this.location});
 
   @override
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
@@ -92,6 +98,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     if (only != null) {
       _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
     }
+    _locate();
     final plate = widget.selectPlate;
     if (plate != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow(plate));
@@ -274,6 +281,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   void dispose() {
+    _moves?.cancel();
     LowDataStore.instance.removeListener(_lowDataChanged);
     _offlineTimer?.cancel();
     _vm.dispose();
@@ -428,6 +436,27 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     );
   }
 
+  LatLng? _me; // where the user is, once the phone knows
+  StreamSubscription<Position>? _moves;
+
+  // Show the user on the map, open it there, and keep the dot up to date.
+  Future<void> _locate() async {
+    final here =
+        await (widget.location ?? LocationProvider.device()).current();
+    if (here == null || !mounted) return;
+    setState(() => _me = here);
+    // A vehicle being followed keeps the camera.
+    if (_vm.selected == null && widget.selectPlate == null) {
+      try {
+        _map.move(here, 15);
+      } catch (_) {} // the map is not on screen (low-data mode)
+    }
+    if (widget.location != null) return;
+    _moves = PhoneGps.instance.watch().listen((p) {
+      if (mounted) setState(() => _me = LatLng(p.latitude, p.longitude));
+    }, onError: (_) {});
+  }
+
   Widget _buildMap() {
     final sel = _vm.selected;
     return FlutterMap(
@@ -480,6 +509,25 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               ),
             ),
         ]),
+        if (_me != null)
+          MarkerLayer(markers: [
+            Marker(
+              point: _me!,
+              width: 22,
+              height: 22,
+              child: Container(
+                key: const Key('you-are-here'),
+                decoration: BoxDecoration(
+                  color: Colors.blue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black26, blurRadius: 6)
+                  ],
+                ),
+              ),
+            ),
+          ]),
         MarkerLayer(markers: [
           for (final stop in uniqueStops(_vm.routes))
             if (!_vm.safeStopsOnly ||

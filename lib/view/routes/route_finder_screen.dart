@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
+import 'package:sajilyatra/model/journey_planner.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
+import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
+import 'package:sajilyatra/view/routes/journey_list.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
@@ -22,7 +26,7 @@ List<RouteMatch> findRoutes(
     List<DirectoryRoute> routes, String from, String to) {
   final a = from.trim().toLowerCase(), b = to.trim().toLowerCase();
   final out = <RouteMatch>[];
-  for (final r in routes) {
+  for (final r in bothWays(routes)) {
     final i = r.stops.indexWhere((s) => s.name.toLowerCase() == a);
     if (i < 0) continue;
     final j = r.stops.indexWhere((s) => s.name.toLowerCase() == b, i + 1);
@@ -39,8 +43,14 @@ class RouteFinderScreen extends StatefulWidget {
   final RouteDirectoryStore? store; // tests pass their own
   final FavouritesStore? favourites;
   final String? from, to; // filled in when opened from the assistant
+  final LocationProvider? location; // tests pass their own
   const RouteFinderScreen(
-      {super.key, this.store, this.favourites, this.from, this.to});
+      {super.key,
+      this.store,
+      this.favourites,
+      this.from,
+      this.to,
+      this.location});
 
   @override
   State<RouteFinderScreen> createState() => _RouteFinderScreenState();
@@ -58,6 +68,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   final _toFocus = FocusNode();
   bool _saved = false; // Recent / Saved chip
   List<String> _recent = [];
+  LatLng? _here; // set once "My location" is picked
 
   TextEditingController get _activeCtrl =>
       _fromFocus.hasFocus ? _from : _to;
@@ -106,6 +117,26 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     }
     out.sort();
     return out;
+  }
+
+  Future<void> _pickHere() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final off = context.tr('Could not find your location.');
+    final here =
+        await (widget.location ?? LocationProvider.device()).current();
+    if (!mounted) return;
+    if (here == null) {
+      messenger.showSnackBar(SnackBar(content: Text(off)));
+      return;
+    }
+    _here = here;
+    _from.text = myLocation;
+    if (_to.text.isEmpty) {
+      _toFocus.requestFocus();
+    } else {
+      FocusScope.of(context).unfocus();
+    }
+    setState(() {});
   }
 
   void _pick(String name) {
@@ -232,6 +263,19 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     final typing = (_fromFocus.hasFocus || _toFocus.hasFocus);
     final q = _activeCtrl.text.trim().toLowerCase();
 
+    // Starting box open and nothing typed: offer the phone's location.
+    if (_fromFocus.hasFocus && (from.isEmpty || from == myLocation)) {
+      return Column(children: [
+        ListTile(
+          key: const Key('finder-my-location'),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          leading: const Icon(Icons.my_location, color: kText),
+          title: Text(context.tr(myLocation)),
+          onTap: _pickHere,
+        ),
+        Expanded(child: _stopList(_allStops, Icons.place_outlined)),
+      ]);
+    }
     // Both boxes filled in and not editing: show the buses.
     if (from.isNotEmpty && to.isNotEmpty && !typing) {
       return _results(context, from, to);
@@ -322,13 +366,20 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   }
 
   Widget _results(BuildContext context, String from, String to) {
-    final found = findRoutes(_store.routes, from, to);
+    final fromHere = from == myLocation;
+    final found =
+        fromHere ? <RouteMatch>[] : findRoutes(_store.routes, from, to);
     if (found.isEmpty) {
+      final journeys = planJourneys(_store.routes,
+          from: from, start: fromHere ? _here : null, to: to);
+      if (journeys.isNotEmpty) {
+        return JourneyList(journeys: journeys);
+      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Text(
-              context.tr('No direct bus from {} to {}.', [from, to]),
+              context.tr('No way found from {} to {}.', [context.tr(from), context.tr(to)]),
               key: const Key('finder-no-bus'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: kMuted)),
