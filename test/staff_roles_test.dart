@@ -62,7 +62,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
         home: Scaffold(body: SingleChildScrollView(child: ConductorDashboard(shift: shift, sync: NoStaffSyncRepo())))));
     final one = (t.widget<Text>(find.byKey(const Key('conductorTotal')))).data!;
-    await t.tap(find.byIcon(Icons.add_circle_outline));
+    await t.tap(find.byKey(const Key('more-full')));
     await t.pump();
     final two = (t.widget<Text>(find.byKey(const Key('conductorTotal')))).data!;
     expect(one, isNot(two));

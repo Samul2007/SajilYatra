@@ -6,7 +6,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/repository/phone_gps.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
-import 'package:sajilyatra/view/tracking/eta_planner_screen.dart';
 import 'package:sajilyatra/view/assistant/assistant_screen.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
 import 'package:sajilyatra/view/routes/route_finder_screen.dart';
@@ -343,19 +342,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             color: kBg.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Row(
+                          child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 SizedBox(height: 36),
                                 _AskIconButton(),
-                                IconButton(
-                                  tooltip: context.tr('Recognise a vehicle'),
-                                  onPressed: _openVehicleRecognition,
-                                  icon: const Icon(
-                                    Icons.add_a_photo_outlined,
-                                    color: kText,
-                                  ),
-                                ),
                                 ProfileIconButton()
                               ]),
                         ),
@@ -384,23 +375,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         TripShareService.instance.boarded == null
                             ? const SizedBox.shrink()
                             : const SosButton(),
-                  ),
-                ),
-                Positioned(
-                  right: 12,
-                  bottom: 124,
-                  child: FloatingActionButton.small(
-                    heroTag: 'eta-planner',
-                    backgroundColor: kBg,
-                    foregroundColor: kText,
-                    tooltip: context.tr('Plan arrival time'),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EtaPlannerScreen(),
-                      ),
-                    ),
-                    child: const Icon(Icons.query_stats_outlined),
                   ),
                 ),
                 Positioned(
@@ -465,7 +439,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     : VehicleSheet(
                         route: r,
                         status: _vm.statuses[r],
-                        seat: SeatStatusStore.instance.of(r),
+                        crowd: _vm.crowd(r),
                       );
               },
             ),
@@ -480,10 +454,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   // Show the user on the map, open it there, and keep the dot up to date.
   Future<void> _locate() async {
-    final fix =
+    final here =
         await (widget.location ?? LocationProvider.device()).current();
-    if (fix == null || !mounted) return;
-    final here = snapToRoad(fix, _knownRoadLines);
+    if (here == null || !mounted) return;
     setState(() => _me = here);
     // A vehicle being followed keeps the camera.
     if (_vm.selected == null && widget.selectPlate == null) {
@@ -492,12 +465,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       } catch (_) {} // the map is not on screen (low-data mode)
     }
     if (widget.location != null) return;
-    _moves = PhoneGps.instance.watch()
-        .listen((p) {
-      if (mounted) {
-        final fix = LatLng(p.latitude, p.longitude);
-        setState(() => _me = snapToRoad(fix, _knownRoadLines));
-      }
+    _moves = PhoneGps.instance.watch().listen((p) {
+      if (mounted) setState(() => _me = LatLng(p.latitude, p.longitude));
     }, onError: (_) {});
   }
 

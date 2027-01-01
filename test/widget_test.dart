@@ -14,6 +14,14 @@ class FakeBiometric extends BiometricAuth {
   Future<bool> authenticate(String reason) async => passes;
 }
 
+/// Types [code] into the OTP boxes, one digit in each.
+Future<void> enterCode(WidgetTester tester, String code) async {
+  for (var i = 0; i < code.length; i++) {
+    await tester.enterText(find.byType(TextField).at(i), code[i]);
+    await tester.pump();
+  }
+}
+
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -44,7 +52,7 @@ void main() {
     expect(find.textContaining('Demo SMS: your Sajil Yatra code is'),
         findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '12345'); // never a valid 6-digit code
+    await enterCode(tester, '12345'); // never a valid 6-digit code
     await tester.tap(find.text('Verify'));
     await tester.pump();
     await tester.pump();

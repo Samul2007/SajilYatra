@@ -250,7 +250,7 @@ void main() {
 
       expect(channel.started.length, 1);
       expect(recorder.isRecording, isTrue);
-      expect(find.text('Recording audio and GPS. Tap Stop recording on the map when you are safe.'),
+      expect(find.text('Recording audio and GPS. Tap Stop recording when you are safe.'),
           findsOneWidget);
 
       await tester.tap(find.text('Done'));

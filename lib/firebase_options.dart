@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -28,15 +25,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -50,19 +41,50 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBAMIu1FuNjTM8r5tZJO1B1pdhrdf_vbnQ',
-    appId: '1:819951470359:android:a3f925756715b8e6439952',
-    messagingSenderId: '819951470359',
-    projectId: 'yatayat-1db8d',
-    storageBucket: 'yatayat-1db8d.firebasestorage.app',
+    apiKey: String.fromEnvironment('FIREBASE_ANDROID_API_KEY', defaultValue: 'YOUR_ANDROID_API_KEY'),
+    appId: '1:659921040198:android:f8b7f0a1d1d007bc30ab47',
+    messagingSenderId: '659921040198',
+    projectId: 'ai-a-e6cba',
+    storageBucket: 'ai-a-e6cba.firebasestorage.app',
+  );
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: String.fromEnvironment('FIREBASE_IOS_API_KEY', defaultValue: 'YOUR_IOS_API_KEY'),
+    appId: '1:659921040198:ios:1e67482ded9c72ba30ab47',
+    messagingSenderId: '659921040198',
+    projectId: 'ai-a-e6cba',
+    storageBucket: 'ai-a-e6cba.firebasestorage.app',
+    androidClientId: '659921040198-2p72el97bpcr5fq5hqpcd3m1kndr75rr.apps.googleusercontent.com',
+    iosClientId: '659921040198-e4kuct17a1dfem78s5nta34nev1j2fqd.apps.googleusercontent.com',
+    iosBundleId: 'com.example.sajilyatra.sajilyatra',
+  );
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: String.fromEnvironment('FIREBASE_WEB_API_KEY', defaultValue: 'YOUR_WEB_API_KEY'),
+    appId: '1:659921040198:web:1465e440c25adf9a30ab47',
+    messagingSenderId: '659921040198',
+    projectId: 'ai-a-e6cba',
+    authDomain: 'ai-a-e6cba.firebaseapp.com',
+    storageBucket: 'ai-a-e6cba.firebasestorage.app',
+    measurementId: 'G-DF8BHQV746',
   );
 
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAJeFERTX567tiKP65lSMsjU3J0oJi0sfY',
-    appId: '1:819951470359:ios:95c6872372c222ab439952',
-    messagingSenderId: '819951470359',
-    projectId: 'yatayat-1db8d',
-    storageBucket: 'yatayat-1db8d.firebasestorage.app',
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: String.fromEnvironment('FIREBASE_MACOS_API_KEY', defaultValue: 'YOUR_MACOS_API_KEY'),
+    appId: '1:659921040198:ios:1e67482ded9c72ba30ab47',
+    messagingSenderId: '659921040198',
+    projectId: 'ai-a-e6cba',
+    storageBucket: 'ai-a-e6cba.firebasestorage.app',
+    androidClientId: '659921040198-2p72el97bpcr5fq5hqpcd3m1kndr75rr.apps.googleusercontent.com',
+    iosClientId: '659921040198-e4kuct17a1dfem78s5nta34nev1j2fqd.apps.googleusercontent.com',
     iosBundleId: 'com.example.sajilyatra.sajilyatra',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: String.fromEnvironment('FIREBASE_WINDOWS_API_KEY', defaultValue: 'YOUR_WINDOWS_API_KEY'),
+    appId: '1:659921040198:web:67d77d92b86b319930ab47',
+    messagingSenderId: '659921040198',
+    projectId: 'ai-a-e6cba',
+    authDomain: 'ai-a-e6cba.firebaseapp.com',
+    storageBucket: 'ai-a-e6cba.firebasestorage.app',
+    measurementId: 'G-KC1N57WL3E',
   );
 }

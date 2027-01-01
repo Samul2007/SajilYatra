@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
@@ -9,8 +10,12 @@ import 'package:sajilyatra/view/tracking/widgets/alight_alarm_widgets.dart';
 
 class _Sound extends AlarmSound {
   int starts = 0, stops = 0;
+  String? near;
   @override
-  Future<void> start() async => starts++;
+  Future<void> start(String stop) async {
+    starts++;
+    near = stop;
+  }
   @override
   Future<void> stop() async => stops++;
 }
@@ -40,10 +45,26 @@ void main() {
     gps.add(_before(120));
     expect(alarm.ringing, isTrue);
     expect(sound.starts, 1);
+    expect(sound.near, _stop.name);
     await alarm.cancel();
     expect(sound.stops, 1);
     expect(alarm.stop, isNull);
     expect(gps.hasListener, isFalse); // the GPS is let go
+  });
+
+  test('the notification says which stop is near', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final calls = <MethodCall>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('sajilyatra/alarm');
+    messenger.setMockMethodCallHandler(channel, (c) async => calls.add(c));
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await const AlarmSound().start('Thapathali');
+    expect(calls.single.arguments, {
+      'title': 'Your stop is near',
+      'text': 'Thapathali is about 200 m ahead. Get ready to get off.',
+    });
   });
 
   test('the vehicle the user is on can ring it too', () async {

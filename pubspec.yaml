@@ -54,6 +54,10 @@ dependencies:
   path_provider: ^2.1.6
   cloud_firestore: ^7.2.0
   speech_to_text: ^7.5.0
+  google_mlkit_text_recognition: ^1.0.3
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
+  otp_text_field: ^1.1.5
 
 dev_dependencies:
   flutter_test:

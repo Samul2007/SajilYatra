@@ -9,20 +9,31 @@ import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/repository/phone_gps.dart';
 
-/// Makes the phone ring and vibrate (AlarmPlayer.kt). It stops by itself after
-/// a minute.
+/// Makes the phone ring and vibrate and shows "your stop is near"
+/// (AlarmPlayer.kt). The noise stops by itself after a minute.
 class AlarmSound {
   const AlarmSound();
   static const _channel = MethodChannel('sajilyatra/alarm');
 
-  Future<void> start() async {
+  Future<void> start(String stop) async {
     try {
-      await _channel.invokeMethod<void>('start');
+      await _channel.invokeMethod<void>('start', {
+        'title': trNow('Your stop is near'),
+        'text': trNow(
+            '{} is about 200 m ahead. Get ready to get off.', [trNow(stop)]),
+      });
     } catch (_) {
       // Not Android: at least a buzz and a beep.
       HapticFeedback.vibrate();
       SystemSound.play(SystemSoundType.alert);
     }
+  }
+
+  /// Asks to be allowed to show that notification.
+  Future<void> allowNotifications() async {
+    try {
+      await _channel.invokeMethod<void>('allowNotifications');
+    } catch (_) {}
   }
 
   Future<void> stop() async {
@@ -60,6 +71,7 @@ class AlightAlarm extends ChangeNotifier {
     if (positions == null) {
       // Asks for the location permission the first time.
       await LocationProvider.device().current();
+      await sound.allowNotifications();
       if (stop != s) return; // changed or cancelled meanwhile
     }
     _gps = (positions ?? _phoneGps)().listen(check, onError: (_) {});
@@ -70,7 +82,7 @@ class AlightAlarm extends ChangeNotifier {
     if (s == null || ringing || _metres(here, s.position) > ringAt) return;
     ringing = true;
     notifyListeners();
-    sound.start();
+    sound.start(s.name);
   }
 
   /// Switches the alarm off, whether it is ringing or still waiting.

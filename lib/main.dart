@@ -6,8 +6,10 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/firebase_options.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
+import 'package:sajilyatra/repository/crowd_history_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/fare_data_store.dart';
+import 'package:sajilyatra/repository/leave_alert_store.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
 import 'package:sajilyatra/repository/trip_share_service.dart';
 import 'package:sajilyatra/repository/tips_store.dart';
@@ -24,6 +26,18 @@ import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/home.dart';
 import 'package:sajilyatra/view/tracking/widgets/alight_alarm_widgets.dart';
 import 'package:sajilyatra/view/authentication/language_select.dart';
+import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
+import 'package:sajilyatra/view/tracking/widgets/alight_alarm_widgets.dart';
+
+/// Lets a tapped notification open a screen.
+final _navigator = GlobalKey<NavigatorState>();
+
+void _openTappedTrips() {
+  LeaveAlertStore.instance.onOpenTrip = (route) => _navigator.currentState?.push(
+      MaterialPageRoute(
+          builder: (_) => LiveTrackingScreen(selectPlate: route.plate)));
+  LeaveAlertStore.instance.openPending();
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,6 +66,7 @@ Future<void> startUp() async {
   await TipsStore.instance.load();
   await TripHistoryStore.instance.load();
   await ShiftHistoryStore.instance.load();
+  await CrowdHistoryStore.instance.load();
   // Rides and history belong to whoever is logged in: reload when that changes.
   var scope = AccountStore.instance.scope;
   AccountStore.instance.addListener(() {
@@ -65,6 +80,8 @@ Future<void> startUp() async {
   await OverchargeReportStore.instance.load();
   await StopSafetyStore.instance.load();
   PanicService.instance.start();
+  await LeaveAlertStore.instance.load();
+  await LeaveAlertStore.instance.start();
 }
 
 /// One place for the app's look, built from the tokens in app_colors.dart.
@@ -95,6 +112,7 @@ class MyApp extends StatelessWidget {
       listenable: AppLanguage.instance,
       builder: (context, _) => MaterialApp(
         scaffoldMessengerKey: rootMessengerKey,
+        navigatorKey: _navigator,
         debugShowCheckedModeBanner: false,
         theme: appTheme,
         builder: (_, child) => AlightAlarmOverlay(child: child!),
@@ -111,9 +129,13 @@ class MyApp extends StatelessWidget {
         home: SajilYatraSplash(
           load: startUp,
           child: Builder(
-            builder: (context) => AccountStore.instance.loggedIn
-                ? homeScreen()
-                : const LanguageSelectScreen(),
+            builder: (context) {
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) => _openTappedTrips());
+              return AccountStore.instance.loggedIn
+                  ? homeScreen()
+                  : const LanguageSelectScreen();
+            },
           ),
         ),
       ),
