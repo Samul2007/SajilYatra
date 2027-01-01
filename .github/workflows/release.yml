@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     name: Build Flutter APK
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
@@ -69,3 +69,4 @@ jobs:
           body_path: ${{ steps.release.outputs.notes }}
           files: build/app/outputs/flutter-apk/app-release.apk
           fail_on_unmatched_files: true
+
