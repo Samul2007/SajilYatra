@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sajilyatra/model/trip_record_model.dart';
+import 'package:sajilyatra/repository/account_store.dart';
 
 /// The rides the user has finished (the Activity tab), newest first, saved on
-/// the phone. shortcut: not synced to an account on the server.
+/// the phone, one list per account (guests share one). shortcut: not synced
+/// to the server.
 class TripHistoryStore extends ChangeNotifier {
   TripHistoryStore();
   static final instance = TripHistoryStore();
-  static const _key = 'trip_history';
+  static const _base = 'trip_history';
+  String get _key => '$_base:${AccountStore.instance.scope}';
   static const maxTrips = 100;
 
   final trips = <TripRecord>[];
@@ -18,13 +21,13 @@ class TripHistoryStore extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString(_key);
-      if (raw == null) return;
-      trips
-        ..clear()
-        ..addAll([
+      trips.clear();
+      if (raw != null) {
+        trips.addAll([
           for (final m in jsonDecode(raw) as List)
             TripRecord.fromJson(m as Map<String, dynamic>),
         ]);
+      }
       notifyListeners();
     } catch (_) {} // unreadable: start with no history
   }

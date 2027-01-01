@@ -8,7 +8,7 @@ import 'package:sajilyatra/repository/staff_sync_repo.dart';
 import 'package:sajilyatra/view/staff/conductor_dashboard.dart';
 import 'package:sajilyatra/view/staff/driver_dashboard.dart';
 import 'package:sajilyatra/view/home.dart';
-import 'package:sajilyatra/view/shift/shift_screen.dart';
+import 'package:sajilyatra/view/home/staff_home_screen.dart';
 import 'package:sajilyatra/view/staff/staff_role_screen.dart';
 
 void main() {
@@ -30,10 +30,10 @@ void main() {
     expect(p.staffRole, isNull);
   });
 
-  testWidgets('home asks staff for a role first, then opens the shift', (t) async {
+  testWidgets('home asks staff for a role first, then opens their Home', (t) async {
     expect(homeScreen(), isA<StaffRoleScreen>());
     await ProfileStore.instance.setStaffRole('Conductor');
-    expect(homeScreen(), isA<ShiftScreen>());
+    expect(homeScreen(), isA<StaffHomeScreen>());
   });
 
   testWidgets('choosing a card saves the role', (t) async {

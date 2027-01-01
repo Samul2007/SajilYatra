@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+import 'package:sajilyatra/model/road_path_model.dart';
 
 class Stop {
   final String name;
@@ -34,8 +35,22 @@ class BusRoute {
     this.type = VehicleType.microbus,
   });
 
-  // shortcut: stop coordinates are approximate and joined by straight lines,
-  // upgrade to real road geometry (OSRM / GeoJSON) when the backend exists.
+  /// The way from stop [i] to the next one along real roads. A route with no
+  /// saved road shape falls back to a straight line.
+  List<LatLng> leg(int i) {
+    final legs = roadPaths[vehicleName];
+    return legs != null && i < legs.length
+        ? legs[i]
+        : [stops[i].position, stops[i + 1].position];
+  }
+
+  /// The whole route along the road, for drawing it on the map.
+  List<LatLng> get roadLine => [
+        for (var i = 0; i < stops.length - 1; i++) ...leg(i),
+      ];
+
+  // shortcut: stop coordinates are approximate, and the road shapes were made
+  // once from them; take both from real data when the backend exists.
   static const kalankiKoteshwor = BusRoute(
     vehicleName: 'Micro 12',
     from: 'Kalanki',

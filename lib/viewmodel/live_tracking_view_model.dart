@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
+import 'package:sajilyatra/model/crowd_prediction_model.dart';
 import 'package:sajilyatra/model/vehicle_status_model.dart';
+import 'package:sajilyatra/repository/crowd_history_store.dart';
+import 'package:sajilyatra/repository/seat_status_store.dart';
+import 'package:sajilyatra/repository/stop_safety_store.dart';
 import 'package:sajilyatra/repository/trip_share_service.dart';
 import 'package:sajilyatra/repository/vehicle_repo.dart';
 import 'package:sajilyatra/repository/vehicle_repo_impl.dart';
@@ -40,6 +44,16 @@ class LiveTrackingViewModel extends ChangeNotifier {
   final statuses = <BusRoute, VehicleStatus>{}; // latest position per vehicle
   final bearings = <BusRoute, double?>{}; // null = stationary, no arrow
   final hiddenTypes = <VehicleType>{}; // filtered out by the user
+
+  CrowdInfo? crowd(BusRoute route) {
+    final status = statuses[route];
+    if (status == null) return null;
+    return crowdOf(route,
+        now: DateTime.now(),
+        nextStop: StopSafetyStore.instance.tagsFor(status.nextStop.name).crowd,
+        live: SeatStatusStore.instance.of(route),
+        history: CrowdHistoryStore.instance.records);
+  }
   final _subs = <StreamSubscription<VehicleStatus>>[];
 
   /// The vehicle the camera is locked onto (US 4.4); null = free camera.

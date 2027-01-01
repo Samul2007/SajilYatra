@@ -220,7 +220,7 @@ class OfflineRouteMapView extends StatelessWidget {
             polylines: [
               for (final route in routes)
                 Polyline(
-                  points: route.stops.map((s) => s.position).toList(),
+                  points: route.roadLine,
                   strokeWidth: 4,
                   color: switch (route.type) {
                     VehicleType.bigBus => kViolet,

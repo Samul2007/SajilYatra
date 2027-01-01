@@ -3,17 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
-import 'package:sajilyatra/view/shift/shift_screen.dart';
+import 'package:sajilyatra/view/home/staff_home_screen.dart';
 import 'package:sajilyatra/view/staff/staff_role_screen.dart';
 import 'package:sajilyatra/view/home/commuter_home_screen.dart';
 
-/// Where a logged-in user lands: staff on their shift screen, everyone
-/// else on the Home page.
+/// Where a logged-in user lands: staff on their own Home (Start shift),
+/// everyone else on the rider Home page.
 Widget homeScreen() {
   final p = ProfileStore.instance;
   if (!p.isStaff) return const CommuterHomeScreen();
   // Staff choose Driver or Conductor once, right after the first login.
-  return p.staffRole == null ? const StaffRoleScreen() : const ShiftScreen();
+  return p.staffRole == null ? const StaffRoleScreen() : const StaffHomeScreen();
 }
 
 /// After login or "Continue as guest": riders first choose their vehicle,

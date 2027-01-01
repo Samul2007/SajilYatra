@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+	<key>NSCameraUsageDescription</key>
+	<string>SajilYatra uses the camera to photograph a vehicle number plate.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SajilYatra needs photo access to scan a vehicle number plate.</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
@@ -68,5 +72,9 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
-	</dict>
+		<key>NSSpeechRecognitionUsageDescription</key>
+	<string>So you can ask the SajilYatra assistant by voice.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>So you can ask the SajilYatra assistant by voice and record audio during an SOS.</string>
+</dict>
 </plist>

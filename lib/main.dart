@@ -6,12 +6,16 @@ import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/firebase_options.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/account_store.dart';
+import 'package:sajilyatra/repository/ai_assistant_service.dart';
+import 'package:sajilyatra/repository/crowd_history_store.dart';
 import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/fare_data_store.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
 import 'package:sajilyatra/repository/trip_share_service.dart';
+import 'package:sajilyatra/repository/traffic_leave_service.dart';
 import 'package:sajilyatra/repository/tips_store.dart';
 import 'package:sajilyatra/repository/trip_history_store.dart';
+import 'package:sajilyatra/repository/shift_history_store.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
 import 'package:sajilyatra/repository/panic_service.dart';
@@ -21,16 +25,19 @@ import 'package:sajilyatra/repository/stop_safety_store.dart';
 import 'package:sajilyatra/repository/panic_settings.dart';
 import 'package:sajilyatra/repository/profile_store.dart';
 import 'package:sajilyatra/view/home.dart';
+import 'package:sajilyatra/view/tracking/widgets/alight_alarm_widgets.dart';
 import 'package:sajilyatra/view/authentication/language_select.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  TrafficLeaveService.instance.start();
   runApp(const MyApp());
 }
 
 /// Everything the app sets up before its first screen. The loading animation
 /// (SajilYatraSplash) plays while this runs.
 Future<void> startUp() async {
+  await AiAssistantService.loadConfiguration();
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   } catch (e) {
@@ -49,6 +56,17 @@ Future<void> startUp() async {
   await TripShareService.instance.load();
   await TipsStore.instance.load();
   await TripHistoryStore.instance.load();
+  await CrowdHistoryStore.instance.load();
+  await ShiftHistoryStore.instance.load();
+  // Rides and history belong to whoever is logged in: reload when that changes.
+  var scope = AccountStore.instance.scope;
+  AccountStore.instance.addListener(() {
+    if (AccountStore.instance.scope == scope) return;
+    scope = AccountStore.instance.scope;
+    TripShareService.instance.load();
+    TripHistoryStore.instance.load();
+    ShiftHistoryStore.instance.load();
+  });
   await RouteDirectoryStore.instance.load();
   await OverchargeReportStore.instance.load();
   await StopSafetyStore.instance.load();
@@ -82,6 +100,7 @@ class MyApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppLanguage.instance,
       builder: (context, _) => MaterialApp(
+        builder: (context, child) => AlightAlarmOverlay(child: child ?? const SizedBox.shrink()),
         scaffoldMessengerKey: rootMessengerKey,
         debugShowCheckedModeBanner: false,
         theme: appTheme,

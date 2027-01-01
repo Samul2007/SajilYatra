@@ -6,6 +6,8 @@ import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/trip_share_model.dart';
 import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/model/trip_record_model.dart';
+import 'package:sajilyatra/repository/account_store.dart';
+import 'package:sajilyatra/repository/alight_alarm.dart';
 import 'package:sajilyatra/repository/sos_service.dart';
 import 'package:sajilyatra/repository/trip_history_store.dart';
 import 'package:sajilyatra/repository/trip_share_repo.dart';
@@ -42,9 +44,10 @@ class TripShareService extends ChangeNotifier {
   /// The last ride the user took, for "Ride again" on Home.
   BusRoute? lastRide;
 
-  static const _boardedKey = 'ride_boarded_plate';
-  static const _lastKey = 'ride_last_plate';
-  static const _atKey = 'ride_boarded_at';
+  // Saved per account (see AccountStore.scope).
+  String get _boardedKey => 'ride_boarded_plate:${AccountStore.instance.scope}';
+  String get _lastKey => 'ride_last_plate:${AccountStore.instance.scope}';
+  String get _atKey => 'ride_boarded_at:${AccountStore.instance.scope}';
 
   BusRoute? _byPlate(String? plate) {
     for (final r in BusRoute.all) {
@@ -61,6 +64,7 @@ class TripShareService extends ChangeNotifier {
       boarded = _byPlate(p.getString(_boardedKey));
       lastRide = _byPlate(p.getString(_lastKey));
       boardedAt = DateTime.tryParse(p.getString(_atKey) ?? '');
+      share = null;
       if (boarded != null) boardedAt ??= _now();
       notifyListeners();
     } catch (_) {} // nothing saved: no ride
@@ -84,6 +88,7 @@ class TripShareService extends ChangeNotifier {
   /// The user got on [route]. (Sharing a different ride first ends the old one.)
   void board(BusRoute route) {
     if (boarded != route) {
+      AlightAlarm.instance.cancel();
       stopSharing();
       _recordRide(); // getting on another vehicle ends the previous ride
       boardedAt = _now();
@@ -96,6 +101,7 @@ class TripShareService extends ChangeNotifier {
 
   /// The user got off: the ride and any sharing end.
   Future<void> leave() async {
+    await AlightAlarm.instance.cancel();
     await stopSharing();
     _recordRide();
     boarded = null;

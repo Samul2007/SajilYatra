@@ -25,4 +25,38 @@ void main() {
       isTrue,
     );
   });
+
+  test('it waits 15 updates (15 seconds) at every stop', () async {
+    final route = BusRoute.kalankiKoteshwor;
+    final updates = await SimulatedVehicleRepository(
+      tick: const Duration(milliseconds: 1),
+      timeScale: 100000,
+    ).watch(route).take(200).toList();
+    // The lengths of the unbroken runs of standing still, except a cut-off one.
+    final waits = <int>[];
+    var run = 0;
+    for (final u in updates) {
+      if (u.isStanding) {
+        run++;
+      } else if (run > 0) {
+        waits.add(run);
+        run = 0;
+      }
+    }
+    expect(waits, isNotEmpty);
+    expect(waits.every((w) => w == 15), isTrue, reason: '$waits');
+  });
+
+  test('it drives back from the end of the line', () async {
+    final route = BusRoute.kalankiKoteshwor;
+    final updates = await SimulatedVehicleRepository(
+      tick: const Duration(milliseconds: 1),
+      timeScale: 100000,
+    ).watch(route).take(250).toList();
+    final names = updates.map((u) => u.nextStop.name).toList();
+    final end = names.indexOf(route.stops.last.name);
+    final back = names.sublist(end);
+    expect(back, contains('Baneshwor'));
+    expect(back, contains(route.stops.first.name));
+  });
 }

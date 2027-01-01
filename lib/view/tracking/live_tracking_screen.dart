@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
+import 'package:sajilyatra/view/assistant/assistant_screen.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
 import 'package:sajilyatra/view/routes/route_finder_screen.dart';
-import 'package:sajilyatra/view/tracking/eta_planner_screen.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
 import 'package:sajilyatra/model/offline_map_model.dart';
 import 'package:sajilyatra/model/nearby_stops_model.dart';
@@ -26,6 +28,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
+import 'package:sajilyatra/repository/phone_gps.dart';
+import 'package:sajilyatra/repository/crowd_history_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_legend.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_sheet.dart';
@@ -40,8 +44,17 @@ class LiveTrackingScreen extends StatefulWidget {
   /// the others again from the legend).
   final VehicleType? only;
 
+  final LocationProvider? location; // tests pass their own
+
+  /// When set, the map opens already following this vehicle.
+  final String? selectPlate;
+
   const LiveTrackingScreen(
-      {super.key, this.showVehicleTypeLabels = true, this.only});
+      {super.key,
+      this.showVehicleTypeLabels = true,
+      this.only,
+      this.selectPlate,
+      this.location});
 
   @override
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
@@ -85,6 +98,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final only = widget.only;
     if (only != null) {
       _vm.hiddenTypes.addAll(VehicleType.values.where((t) => t != only));
+    }
+    _locate();
+    final plate = widget.selectPlate;
+    if (plate != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow(plate));
     }
   }
 
@@ -220,7 +238,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final picked = await Navigator.push<DirectoryRoute>(
         context, MaterialPageRoute(builder: (_) => const RouteFinderScreen()));
     if (picked == null || !mounted) return;
-    final r = _vm.routes.where((x) => x.plate == picked.plate).firstOrNull;
+    _follow(picked.plate);
+  }
+
+  void _follow(String plate) {
+    final r = _vm.routes.where((x) => x.plate == plate).firstOrNull;
     if (r != null) {
       _vm.hiddenTypes.remove(r.type);
       _select(r);
@@ -260,6 +282,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   @override
   void dispose() {
+    _moves?.cancel();
     LowDataStore.instance.removeListener(_lowDataChanged);
     _offlineTimer?.cancel();
     _vm.dispose();
@@ -309,7 +332,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                           ),
                           child: const Row(
                               mainAxisSize: MainAxisSize.min,
-                              children: [SizedBox(height: 36), ProfileIconButton()]),
+                              children: [
+                                SizedBox(height: 36),
+                                _AskIconButton(),
+                                ProfileIconButton()
+                              ]),
                         ),
                         ]),
                         ),
@@ -336,23 +363,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         TripShareService.instance.boarded == null
                             ? const SizedBox.shrink()
                             : const SosButton(),
-                  ),
-                ),
-                Positioned(
-                  right: 12,
-                  bottom: 124,
-                  child: FloatingActionButton.small(
-                    heroTag: 'eta-planner',
-                    backgroundColor: kBg,
-                    foregroundColor: kText,
-                    tooltip: context.tr('Plan arrival time'),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EtaPlannerScreen(),
-                      ),
-                    ),
-                    child: const Icon(Icons.query_stats_outlined),
                   ),
                 ),
                 Positioned(
@@ -406,7 +416,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             onTapHandle: () =>
                 setState(() => _panelH = _panelH > 0 ? 0 : _half(context)),
             child: ListenableBuilder(
-              listenable: Listenable.merge([_vm, SeatStatusStore.instance]),
+              listenable: Listenable.merge([_vm, SeatStatusStore.instance, CrowdHistoryStore.instance]),
               builder: (context, _) {
                 final r = _vm.selected;
                 return r == null
@@ -418,6 +428,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         route: r,
                         status: _vm.statuses[r],
                         seat: SeatStatusStore.instance.of(r),
+                        crowd: _vm.crowd(r),
                       );
               },
             ),
@@ -425,6 +436,28 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         ],
       ),
     );
+  }
+
+  LatLng? _me; // where the user is, once the phone knows
+  StreamSubscription<Position>? _moves;
+
+  // Show the user on the map, open it there, and keep the dot up to date.
+  Future<void> _locate() async {
+    final here =
+        await (widget.location ?? LocationProvider.device()).current();
+    if (here == null || !mounted) return;
+    setState(() => _me = here);
+    // A vehicle being followed keeps the camera.
+    if (_vm.selected == null && widget.selectPlate == null) {
+      try {
+        _map.move(here, 15);
+      } catch (_) {} // the map is not on screen (low-data mode)
+    }
+    if (widget.location != null) return;
+    _moves = PhoneGps.instance.watch()
+        .listen((p) {
+      if (mounted) setState(() => _me = LatLng(p.latitude, p.longitude));
+    }, onError: (_) {});
   }
 
   Widget _buildMap() {
@@ -451,7 +484,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         if (sel != null)
           PolylineLayer(polylines: [
             Polyline(
-              points: sel.stops.map((s) => s.position).toList(),
+              points: sel.roadLine,
               strokeWidth: 5,
               color: kText,
             ),
@@ -479,6 +512,25 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               ),
             ),
         ]),
+        if (_me != null)
+          MarkerLayer(markers: [
+            Marker(
+              point: _me!,
+              width: 22,
+              height: 22,
+              child: Container(
+                key: const Key('you-are-here'),
+                decoration: BoxDecoration(
+                  color: Colors.blue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black26, blurRadius: 6)
+                  ],
+                ),
+              ),
+            ),
+          ]),
         MarkerLayer(markers: [
           for (final stop in uniqueStops(_vm.routes))
             if (!_vm.safeStopsOnly ||
@@ -520,6 +572,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       ],
     );
   }
+}
+
+/// Opens the AI travel assistant from the map.
+class _AskIconButton extends StatelessWidget {
+  const _AskIconButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        key: const Key('map-ask-ai'),
+        tooltip: context.tr('Ask SajilYatra'),
+        icon: const Icon(Icons.auto_awesome, color: kText, size: 20),
+        onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const AssistantScreen())),
+      );
 }
 
 /// A small pill on the map for a notice the user should not miss.
