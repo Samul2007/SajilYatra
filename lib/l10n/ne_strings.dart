@@ -730,4 +730,12 @@ const neStrings = <String, String>{
   'Learned from {} completed rides on this device.': 'यस उपकरणमा पूरा भएका {} यात्राबाट सिकिएको।',
   'No completed rides for this route yet; using a typical time-of-day profile.': 'यो रुटमा अहिलेसम्म पूरा यात्रा छैन; समयअनुसारको सामान्य ढाँचा प्रयोग हुँदैछ।',
   'TomTom can estimate road travel time for your departure time using its traffic model. Open-Meteo supplies hourly weather, and completed rides are learned locally. Without network or a TomTom key, the estimate falls back to the local time-of-day profile.': 'TomTom ले ट्राफिक मोडेलबाट प्रस्थान समयअनुसार सडक यात्रा समय अनुमान गर्छ। Open-Meteo ले घण्टावार मौसम दिन्छ र पूरा यात्राहरू उपकरणमै सिकिन्छन्। नेटवर्क वा TomTom कुञ्जी नभए समयअनुसारको स्थानीय ढाँचा प्रयोग हुन्छ।',
+  'Stop alarm is on': 'बिसौनी अलार्म खुला छ',
+  'We will wake you before your stop.': 'तपाईंको बिसौनी आउनुअघि हामी उठाउनेछौं।',
+  'Where do you get off?': 'तपाईं कहाँ ओर्लनुहुन्छ?',
+  'Your phone rings and vibrates 200 m before the stop, also with the screen off.': 'बिसौनीभन्दा 200 मिटर अगाडि फोन बज्छ र थर्किन्छ, स्क्रिन बन्द हुँदा पनि।',
+  'Wake me before my stop': 'मेरो बिसौनीअघि उठाउनुहोस्',
+  'Alarm 200 m before {}': '{} भन्दा 200 मिटर अगाडि अलार्म',
+  'Get ready! {} is next.': 'तयार हुनुहोस्! अब {} आउँदैछ।',
+  'Stop the alarm': 'अलार्म बन्द गर्नुहोस्',
 };
