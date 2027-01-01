@@ -1,0 +1,71 @@
+name: Flutter Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Flutter APK
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Select release notes and version
+        id: release
+        shell: pwsh
+        run: |
+          $versions = @{
+            'v1.0.0' = @{ sprint = '7'; build = '1' }
+            'v1.1.0' = @{ sprint = '8'; build = '2' }
+            'v1.2.0' = @{ sprint = '9'; build = '3' }
+            'v1.3.0' = @{ sprint = '10'; build = '4' }
+          }
+          $tag = $env:GITHUB_REF_NAME
+          if (-not $versions.ContainsKey($tag)) { throw "Unsupported release tag: $tag" }
+          $release = $versions[$tag]
+          $notes = "docs/releases/sprint-$($release.sprint).md"
+          if (-not (Test-Path $notes)) { throw "Add release notes at $notes before tagging." }
+          "version=$($tag.TrimStart('v'))" >> $env:GITHUB_OUTPUT
+          "build=$($release.build)" >> $env:GITHUB_OUTPUT
+          "notes=$notes" >> $env:GITHUB_OUTPUT
+          "sprint=$($release.sprint)" >> $env:GITHUB_OUTPUT
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release --build-name=${{ steps.release.outputs.version }} --build-number=${{ steps.release.outputs.build }}
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sajilyatra-${{ github.ref_name }}-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: SajilYatra ${{ steps.release.outputs.version }} — Sprint ${{ steps.release.outputs.sprint }}
+          body_path: ${{ steps.release.outputs.notes }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+          fail_on_unmatched_files: true
