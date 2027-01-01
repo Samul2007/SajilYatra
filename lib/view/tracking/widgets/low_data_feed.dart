@@ -146,10 +146,8 @@ class LowDataFeed extends StatelessWidget {
                   key: Key('feed-status-${r.vehicleName}'),
                   style: const TextStyle(color: kMuted, fontSize: 13)),
               if (crowd != null)
-                Text(
-                    crowd.isPrediction
-                        ? context.tr('Seats: likely {} (predicted)',
-                            [context.tr(crowd.status.label)])
+                Text(crowd.isPrediction
+                        ? context.tr('Seats: likely {} (predicted)', [context.tr(crowd.status.label)])
                         : context.tr(crowd.status.label),
                     style: const TextStyle(color: kMuted, fontSize: 12)),
             ]),

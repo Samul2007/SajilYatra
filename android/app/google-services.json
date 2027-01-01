@@ -1,51 +1,26 @@
 {
   "project_info": {
-    "project_number": "659921040198",
-    "project_id": "ai-a-e6cba",
-    "storage_bucket": "ai-a-e6cba.firebasestorage.app"
+    "project_number": "819951470359",
+    "project_id": "yatayat-1db8d",
+    "storage_bucket": "yatayat-1db8d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:659921040198:android:f8b7f0a1d1d007bc30ab47",
+        "mobilesdk_app_id": "1:819951470359:android:a3f925756715b8e6439952",
         "android_client_info": {
           "package_name": "com.example.sajilyatra.sajilyatra"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "659921040198-2p72el97bpcr5fq5hqpcd3m1kndr75rr.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.sajilyatra.sajilyatra",
-            "certificate_hash": "0827b3ad7ac8334c5e13d012246e4181a634efc6"
-          }
-        },
-        {
-          "client_id": "659921040198-3b3c9haubosogadgt77s2arj9hjru6qk.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "YOUR_API_KEY"
+          "current_key": "AIzaSyBAMIu1FuNjTM8r5tZJO1B1pdhrdf_vbnQ"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "659921040198-3b3c9haubosogadgt77s2arj9hjru6qk.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "659921040198-e4kuct17a1dfem78s5nta34nev1j2fqd.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.example.sajilyatra.sajilyatra"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }

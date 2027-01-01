@@ -41,7 +41,11 @@ class AlightAlarmButton extends StatelessWidget {
         ),
       ),
     );
-    if (stop != null) await a.set(stop);
+    if (stop != null && !await a.set(stop) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.tr('Location is unavailable. Enable location to set the alarm.')),
+      ));
+    }
   }
 
   @override

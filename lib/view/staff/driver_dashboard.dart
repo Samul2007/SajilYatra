@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/model/shift_model.dart';
-import 'package:sajilyatra/model/trip_progress.dart';
 import 'package:sajilyatra/repository/staff_sync_repo.dart';
 
 const _delays = ['Heavy traffic', 'Road blocked', 'Vehicle stopped'];
@@ -14,19 +13,7 @@ const _delays = ['Heavy traffic', 'Road blocked', 'Vehicle stopped'];
 class DriverDashboard extends StatefulWidget {
   final Shift shift;
   final StaffSyncRepo sync;
-  final TripProgress? trip; // the shift's progress; made here if not given
-  final String? gap; // distance to the vehicle ahead, ready to show
-  final bool breakDue;
-  final VoidCallback? onBreakTaken;
-  const DriverDashboard({
-    super.key,
-    required this.shift,
-    required this.sync,
-    this.trip,
-    this.gap,
-    this.breakDue = false,
-    this.onBreakTaken,
-  });
+  const DriverDashboard({super.key, required this.shift, required this.sync});
 
   @override
   State<DriverDashboard> createState() => _DriverDashboardState();
@@ -34,10 +21,11 @@ class DriverDashboard extends StatefulWidget {
 
 class _DriverDashboardState extends State<DriverDashboard> {
   Timer? _timer;
-  TripProgress? _own;
-
-  TripProgress get _trip =>
-      widget.trip ?? (_own ??= TripProgress(widget.shift.route));
+  bool _forward = true;
+  bool _tripOn = false;
+  int _stop = 0; // index into the stops, in the direction of travel
+  int _trips = 0;
+  String? _issue;
 
   @override
   void initState() {
@@ -53,8 +41,35 @@ class _DriverDashboardState extends State<DriverDashboard> {
     super.dispose();
   }
 
+  List<String> get _names {
+    final n = [for (final s in widget.shift.route.stops) s.name];
+    return _forward ? n : n.reversed.toList();
+  }
+
+  void _startTrip() => setState(() {
+    _tripOn = true;
+    _stop = 0;
+  });
+
+  void _reached() {
+    setState(() {
+      if (_stop < _names.length - 1) {
+        _stop++;
+      } else {
+        _endTrip();
+      }
+    });
+  }
+
+  void _endTrip() {
+    _tripOn = false;
+    _trips++;
+    _forward = !_forward; // next trip goes back the other way
+    _stop = 0;
+  }
+
   Future<void> _report(String? issue) async {
-    setState(() => _trip.report(issue));
+    setState(() => _issue = issue);
     await widget.sync.setIssue(widget.shift, issue);
   }
 
@@ -90,10 +105,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final trip = _trip;
-    final tripOn = trip.tripOn;
-    final names = [for (final s in trip.stops) s.name];
-    final next = tripOn ? names[trip.stop] : names.first;
+    final names = _names;
+    final next = _tripOn ? names[_stop] : names.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -108,7 +121,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                context.tr(tripOn ? 'Next stop' : 'Ready to start'),
+                context.tr(_tripOn ? 'Next stop' : 'Ready to start'),
                 style: const TextStyle(
                   color: kOnAccent,
                   fontWeight: FontWeight.w600,
@@ -132,8 +145,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               SizedBox(
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: () =>
-                      setState(tripOn ? trip.reached : trip.start),
+                  onPressed: _tripOn ? _reached : _startTrip,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: kText,
                     foregroundColor: Colors.white,
@@ -143,7 +155,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     ),
                   ),
                   child: Text(
-                    context.tr(tripOn ? 'Reached this stop' : 'Start trip'),
+                    context.tr(_tripOn ? 'Reached this stop' : 'Start trip'),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -151,71 +163,25 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   ),
                 ),
               ),
-              if (tripOn || trip.canUndo)
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    if (trip.canUndo)
-                      TextButton.icon(
-                        onPressed: () => setState(trip.undo),
-                        icon: const Icon(Icons.undo, color: kOnAccent),
-                        label: Text(
-                          context.tr('Undo'),
-                          style: const TextStyle(color: kOnAccent),
-                        ),
-                      ),
-                    if (tripOn)
-                      TextButton(
-                        onPressed: () => setState(trip.end),
-                        child: Text(
-                          context.tr('End trip'),
-                          style: const TextStyle(color: kOnAccent),
-                        ),
-                      ),
-                  ],
+              if (_tripOn)
+                TextButton(
+                  onPressed: () => setState(_endTrip),
+                  child: Text(
+                    context.tr('End trip'),
+                    style: const TextStyle(color: kOnAccent),
+                  ),
                 ),
             ],
           ),
         ),
-        if (widget.breakDue)
-          Container(
-            margin: const EdgeInsets.only(top: 14),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: kCardActive,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: kAccent, width: 1.5),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr('Time for a break'),
-                  style: const TextStyle(
-                    color: kText,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.onBreakTaken,
-                  child: Text(context.tr('I took a break')),
-                ),
-              ],
-            ),
-          ),
         const SizedBox(height: 14),
         Row(
           children: [
             Expanded(child: _Stat(context.tr('On shift'), _elapsed())),
             const SizedBox(width: 12),
-            Expanded(child: _Stat(context.tr('Trips done'), '${trip.trips}')),
+            Expanded(child: _Stat(context.tr('Trips done'), '$_trips')),
           ],
         ),
-        if (widget.gap != null) ...[
-          const SizedBox(height: 12),
-          _Stat(context.tr('Vehicle ahead'), widget.gap!),
-        ],
         const SizedBox(height: 20),
         Text(
           context.tr('Report a delay'),
@@ -233,7 +199,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             for (final d in _delays)
               ChoiceChip(
                 label: Text(context.tr(d)),
-                selected: trip.issue == d,
+                selected: _issue == d,
                 onSelected: (on) => _report(on ? d : null),
                 selectedColor: kAccent,
                 backgroundColor: kCard,
@@ -245,7 +211,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         const SizedBox(height: 20),
         SizedBox(
           height: 54,
-          child: trip.issue == 'Breakdown'
+          child: _issue == 'Breakdown'
               ? OutlinedButton(
                   onPressed: () => _report(null),
                   style: OutlinedButton.styleFrom(

@@ -4,14 +4,12 @@ import 'package:sajilyatra/model/bus_route_model.dart';
 class Vehicle {
   final String name;
   final String plate;
-  // shortcut: estimated seat counts; use the real registration when known.
-  final int seats;
-  const Vehicle(this.name, this.plate, {this.seats = 14});
+  const Vehicle(this.name, this.plate);
 
   static const all = [
     Vehicle('Micro 12', 'Ba 2 Kha 4471'),
     Vehicle('Micro 5', 'Ba 1 Kha 2210'),
-    Vehicle('Safa Tempo 4', 'Ba 3 Cha 1187', seats: 11),
+    Vehicle('Safa Tempo 4', 'Ba 3 Cha 1187'),
   ];
 }
 

@@ -27,14 +27,6 @@ Future<void> fillForm(WidgetTester tester, String phone) async {
   await tester.pump(); // the code is sent asynchronously
 }
 
-/// Types [code] into the OTP boxes, one digit in each.
-Future<void> enterCode(WidgetTester tester, String code) async {
-  for (var i = 0; i < code.length; i++) {
-    await tester.enterText(find.byType(TextField).at(i), code[i]);
-    await tester.pump();
-  }
-}
-
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -68,7 +60,7 @@ void main() {
     await fillForm(tester, '9841234567');
     expect(find.textContaining('Demo SMS'), findsOneWidget);
 
-    await enterCode(tester, '12345'); // never a valid code
+    await tester.enterText(find.byType(TextField), '12345'); // never a valid code
     await tester.tap(find.text('Verify'));
     await tester.pump();
     expect(find.text('Wrong code. Try again.'), findsOneWidget);
@@ -84,7 +76,7 @@ void main() {
 
     final shown = tester.widget<Text>(find.textContaining('Demo SMS')).data!;
     final code = RegExp(r'\d{6}').firstMatch(shown)!.group(0)!;
-    await enterCode(tester, code);
+    await tester.enterText(find.byType(TextField), code);
     await tester.tap(find.text('Verify'));
     await tester.pumpAndSettle();
 

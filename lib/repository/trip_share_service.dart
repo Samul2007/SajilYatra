@@ -88,8 +88,8 @@ class TripShareService extends ChangeNotifier {
   /// The user got on [route]. (Sharing a different ride first ends the old one.)
   void board(BusRoute route) {
     if (boarded != route) {
+      AlightAlarm.instance.cancel();
       stopSharing();
-      AlightAlarm.instance.cancel(); // that stop was on the other vehicle
       _recordRide(); // getting on another vehicle ends the previous ride
       boardedAt = _now();
     }
@@ -147,7 +147,6 @@ class TripShareService extends ChangeNotifier {
   /// The live map reports each new position of [route] here.
   void onStatus(BusRoute route, VehicleStatus status) {
     if (route != boarded) return;
-    AlightAlarm.instance.check(status.position); // US 9.2
     _latest = status;
     final s = share;
     if (s == null) return;

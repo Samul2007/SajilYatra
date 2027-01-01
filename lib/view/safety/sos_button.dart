@@ -205,7 +205,7 @@ class _Confirmation extends StatelessWidget {
               leading: Icon(recording ? Icons.mic : Icons.mic_off,
                   color: recording ? _sosRed : kMuted),
               title: Text(context.tr(recording
-                  ? 'Recording audio and GPS. Tap Stop recording when you are safe.'
+                  ? 'Recording audio and GPS. Tap Stop recording on the map when you are safe.'
                   : 'Could not start recording. Allow the microphone to record during an SOS.')),
             ),
             ListTile(

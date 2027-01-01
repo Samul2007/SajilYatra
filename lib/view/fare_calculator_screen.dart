@@ -64,7 +64,7 @@ class _FareCalculatorScreenState extends State<FareCalculatorScreen> {
             ),
             const SizedBox(height: 24),
             DropdownButtonFormField<FareTrip>(
-              initialValue: _trip,
+              value: _trip,
               decoration: _decoration('Route'),
               items: [
                 for (final trip in FareTrip.samples)
@@ -76,7 +76,7 @@ class _FareCalculatorScreenState extends State<FareCalculatorScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<FareUserType>(
-              initialValue: _userType,
+              value: _userType,
               decoration: _decoration('Passenger type'),
               items: [
                 for (final type in FareUserType.values)

@@ -4,12 +4,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sajilyatra/repository/location_repo.dart';
-import 'package:sajilyatra/repository/phone_gps.dart';
 import 'package:sajilyatra/view/fare/fare_checker_screen.dart';
 import 'package:sajilyatra/view/assistant/assistant_screen.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
 import 'package:sajilyatra/view/routes/route_finder_screen.dart';
-import 'package:sajilyatra/view/tracking/eta_planner_screen.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
 import 'package:sajilyatra/model/offline_map_model.dart';
 import 'package:sajilyatra/model/nearby_stops_model.dart';
@@ -29,15 +27,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
-import 'package:sajilyatra/model/gps_road_snapper.dart';
 import 'package:sajilyatra/repository/seat_status_store.dart';
+import 'package:sajilyatra/repository/phone_gps.dart';
+import 'package:sajilyatra/repository/crowd_history_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_legend.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_sheet.dart';
-import 'package:sajilyatra/view/tracking/vehicle_recognition_sheet.dart';
 import 'package:sajilyatra/viewmodel/live_tracking_view_model.dart';
-
-final _knownRoadLines = [for (final route in BusRoute.all) route.roadLine];
 
 class LiveTrackingScreen extends StatefulWidget {
   /// Kept so lib/view/driver/shift_setup_screen.dart (Samul) still compiles.
@@ -284,15 +280,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     });
   }
 
-  void _openVehicleRecognition() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: kBg,
-      builder: (_) => const VehicleRecognitionSheet(),
-    );
-  }
-
   @override
   void dispose() {
     _moves?.cancel();
@@ -380,23 +367,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 ),
                 Positioned(
                   right: 12,
-                  bottom: 124,
-                  child: FloatingActionButton.small(
-                    heroTag: 'eta-planner',
-                    backgroundColor: kBg,
-                    foregroundColor: kText,
-                    tooltip: context.tr('Plan arrival time'),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EtaPlannerScreen(),
-                      ),
-                    ),
-                    child: const Icon(Icons.query_stats_outlined),
-                  ),
-                ),
-                Positioned(
-                  right: 12,
                   bottom: 76,
                   child: FloatingActionButton.small(
                     heroTag: 'nearby-stops',
@@ -446,7 +416,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             onTapHandle: () =>
                 setState(() => _panelH = _panelH > 0 ? 0 : _half(context)),
             child: ListenableBuilder(
-              listenable: Listenable.merge([_vm, SeatStatusStore.instance]),
+              listenable: Listenable.merge([_vm, SeatStatusStore.instance, CrowdHistoryStore.instance]),
               builder: (context, _) {
                 final r = _vm.selected;
                 return r == null
@@ -457,6 +427,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     : VehicleSheet(
                         route: r,
                         status: _vm.statuses[r],
+                        seat: SeatStatusStore.instance.of(r),
                         crowd: _vm.crowd(r),
                       );
               },
@@ -483,7 +454,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       } catch (_) {} // the map is not on screen (low-data mode)
     }
     if (widget.location != null) return;
-    _moves = PhoneGps.instance.watch().listen((p) {
+    _moves = PhoneGps.instance.watch()
+        .listen((p) {
       if (mounted) setState(() => _me = LatLng(p.latitude, p.longitude));
     }, onError: (_) {});
   }

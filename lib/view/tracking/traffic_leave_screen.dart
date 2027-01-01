@@ -24,20 +24,8 @@ class _TrafficLeaveScreenState extends State<TrafficLeaveScreen> {
   bool _busy = false;
   String? _message;
 
-  List<DirectoryRoute> get _routes => [
-    for (final route in RouteDirectoryStore.instance.routes) ...[
-      route,
-      DirectoryRoute(
-        name: route.name,
-        from: route.to,
-        to: route.from,
-        plate: route.plate,
-        operator: route.operator,
-        type: route.type,
-        stops: route.stops.reversed.toList(),
-      ),
-    ],
-  ];
+  List<DirectoryRoute> get _routes =>
+      bothWays(RouteDirectoryStore.instance.routes);
   List<String> get _stops => {
     for (final route in _routes)
       for (final stop in route.stops) stop.name,

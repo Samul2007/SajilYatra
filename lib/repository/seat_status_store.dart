@@ -10,8 +10,7 @@ import 'package:sajilyatra/repository/crowd_history_store.dart';
 class SeatStatusStore extends ChangeNotifier {
   SeatStatusStore({this.history});
   static final instance = SeatStatusStore(history: CrowdHistoryStore.instance);
-
-  final CrowdHistoryStore? history; // what the crowd prediction learns from
+  final CrowdHistoryStore? history;
 
   final _byRoute = <BusRoute, SeatUpdate>{};
 

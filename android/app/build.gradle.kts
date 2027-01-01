@@ -19,10 +19,17 @@ require(localTomTomKey.isEmpty() || localTomTomKey.matches(Regex("[A-Za-z0-9_-]+
     "TOMTOM_API_KEY must contain only letters, numbers, underscores or hyphens"
 }
 
+val aiSecretsFile = rootProject.file("../ai_secrets.json")
+val aiSettings = if (aiSecretsFile.isFile) {
+    groovy.json.JsonSlurper().parse(aiSecretsFile) as Map<*, *>
+} else emptyMap<Any, Any>()
+val localAiUrl = aiSettings["AI_URL"] as? String ?: ""
+val localAiToken = aiSettings["AI_TOKEN"] as? String ?: ""
+
 android {
     namespace = "com.example.sajilyatra.sajilyatra"
-    compileSdk = 37 // flutter_local_notifications needs it (US 9.4)
-    ndkVersion = "30.0.16248370"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
 
     buildFeatures {
         buildConfig = true
@@ -31,11 +38,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        isCoreLibraryDesugaringEnabled = true // for scheduled notifications
     }
 
     defaultConfig {
         buildConfigField("String", "TOMTOM_API_KEY", "\"$localTomTomKey\"")
+        buildConfigField("String", "AI_URL", groovy.json.JsonOutput.toJson(localAiUrl))
+        buildConfigField("String", "AI_TOKEN", groovy.json.JsonOutput.toJson(localAiToken))
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.sajilyatra.sajilyatra"
         // You can update the following values to match your application needs.
@@ -59,16 +67,14 @@ android {
     }
 }
 
+dependencies {
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
-}
-
-dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    // Reads Nepali letters on number plates (US 3.7).
-    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
 }
 
 flutter {

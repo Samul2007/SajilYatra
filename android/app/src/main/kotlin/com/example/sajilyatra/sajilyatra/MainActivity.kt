@@ -22,6 +22,23 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TrafficLeaveAlerts.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sajilyatra/local_config")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "aiConfig") {
+                    result.success(mapOf("url" to BuildConfig.AI_URL, "token" to BuildConfig.AI_TOKEN))
+                } else result.notImplemented()
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sajilyatra/alarm")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        AlarmPlayer.start(this, call.argument("title"), call.argument("text"))
+                        result.success(null)
+                    }
+                    "stop" -> { AlarmPlayer.stop(this); result.success(null) }
+                    else -> result.notImplemented()
+                }
+            }
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sajilyatra/panic")
         channel = ch
         ch.setMethodCallHandler { call, result ->

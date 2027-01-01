@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/fare_model.dart';
 
@@ -18,12 +21,34 @@ class ChatMessage {
 class AiAssistantService {
   static const _url = String.fromEnvironment('AI_URL');
   static const _token = String.fromEnvironment('AI_TOKEN');
+  static String _localUrl = '';
+  static String _localToken = '';
+  static String get _endpoint => _url.isNotEmpty ? _url : _localUrl;
+  static String get _credential => _url.isNotEmpty ? _token : _localToken;
+
+  /// Android Studio builds can read the ignored local worker configuration.
+  static Future<void> loadConfiguration() async {
+    if (_url.isNotEmpty || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final config = await const MethodChannel('sajilyatra/local_config')
+          .invokeMapMethod<String, String>('aiConfig');
+      final url = config?['url'] ?? '';
+      if (Uri.tryParse(url)?.scheme == 'https') {
+        _localUrl = url;
+        _localToken = config?['token'] ?? '';
+      }
+    } on MissingPluginException {
+      // Other platforms can use --dart-define-from-file.
+    } on PlatformException {
+      // Leave the assistant unconfigured if local settings are unavailable.
+    }
+  }
 
   /// Tests pass their own sender instead of the internet.
   final Future<String> Function(Map<String, dynamic> body)? sender;
   AiAssistantService({this.sender});
 
-  bool get isConfigured => sender != null || _url.isNotEmpty;
+  bool get isConfigured => sender != null || _endpoint.isNotEmpty;
 
   /// Asks the AI. Throws [AssistantException] with a message fit to show.
   Future<String> ask(List<ChatMessage> history, {required bool nepali}) async {
@@ -48,9 +73,9 @@ class AiAssistantService {
   Future<String> _post(Map<String, dynamic> body) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
-      final req = await client.postUrl(Uri.parse(_url));
+      final req = await client.postUrl(Uri.parse(_endpoint));
       req.headers.contentType = ContentType.json;
-      if (_token.isNotEmpty) req.headers.set('x-app-token', _token);
+      if (_credential.isNotEmpty) req.headers.set('x-app-token', _credential);
       req.add(utf8.encode(jsonEncode(body)));
       final res = await req.close().timeout(const Duration(seconds: 40));
       final text = await res.transform(utf8.decoder).join();

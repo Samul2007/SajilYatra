@@ -169,10 +169,7 @@ void main() {
       ))));
       await t.pump();
       await t.pump();
-      for (var i = 0; i < 6; i++) {
-        await t.enterText(find.byType(TextField).at(i), '${i + 1}');
-        await t.pump();
-      }
+      await t.enterText(find.byType(TextField), '123456');
       await t.tap(find.text('Verify'));
       await t.pump();
       expect(verified, isTrue);

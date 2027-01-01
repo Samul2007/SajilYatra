@@ -494,21 +494,6 @@ class StaffActivityTab extends StatelessWidget {
                             '${s.startedAt.day} ${_months[s.startedAt.month - 1]} ${s.startedAt.year}, ${_hhmm(s.startedAt)} – ${_hhmm(s.endedAt)}',
                             style: const TextStyle(color: kMuted, fontSize: 12),
                           ),
-                          if (s.trips != null || s.passengers != null)
-                            Text(
-                              [
-                                if (s.trips != null)
-                                  context.tr('Trips: {}', [s.trips!]),
-                                if (s.passengers != null)
-                                  context.tr('Passengers: {}', [s.passengers!]),
-                                if (s.cash != null)
-                                  context.tr('Rs {}', [s.cash!]),
-                              ].join(' · '),
-                              style: const TextStyle(
-                                color: kMuted,
-                                fontSize: 12,
-                              ),
-                            ),
                         ],
                       ),
                     ),

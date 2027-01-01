@@ -2,9 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:otp_text_field/otp_field.dart';
-import 'package:otp_text_field/otp_field_style.dart';
-import 'package:otp_text_field/style.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/repository/otp_repo.dart';
@@ -33,8 +30,7 @@ class OtpStep extends StatefulWidget {
 }
 
 class _OtpStepState extends State<OtpStep> {
-  String _code = '';
-  int _sends = 0;
+  final _otp = TextEditingController();
   late final OtpProvider _provider = widget.provider ?? OtpProvider.current();
 
   bool _sent = false; // a code has been sent (or is being sent)
@@ -52,6 +48,7 @@ class _OtpStepState extends State<OtpStep> {
   @override
   void dispose() {
     _timer?.cancel();
+    _otp.dispose();
     super.dispose();
   }
 
@@ -61,8 +58,7 @@ class _OtpStepState extends State<OtpStep> {
       _sent = false;
       _demoCode = null;
       _error = null;
-      _code = '';
-      _sends++;
+      _otp.clear();
     });
     final demo = await _provider.send(widget.phone);
     if (!mounted) return;
@@ -77,7 +73,7 @@ class _OtpStepState extends State<OtpStep> {
   }
 
   Future<void> _verify() async {
-    final result = await _provider.verify(widget.phone, _code);
+    final result = await _provider.verify(widget.phone, _otp.text.trim());
     if (result == OtpResult.ok) return widget.onVerified();
     if (!mounted) return;
     setState(() => _error = switch (result) {
@@ -113,25 +109,27 @@ class _OtpStepState extends State<OtpStep> {
                   const TextStyle(color: kText, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, box) => OTPTextField(
-            key: ValueKey(_sends), // a new code starts with empty boxes
-            length: 6,
-            width: box.maxWidth,
-            fieldWidth: (box.maxWidth - 40) / 6,
-            fieldStyle: FieldStyle.box,
-            outlineBorderRadius: 12,
-            contentPadding: const EdgeInsets.symmetric(vertical: 16),
-            otpFieldStyle: OtpFieldStyle(
-              backgroundColor: kCard,
-              enabledBorderColor: kBorder,
-              focusBorderColor: kViolet,
-              borderColor: kBorder,
+        TextField(
+          controller: _otp,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          maxLength: 6,
+          style: const TextStyle(color: kText, letterSpacing: 6),
+          cursorColor: kViolet,
+          decoration: InputDecoration(
+            hintText: context.tr('Enter the 6-digit code'),
+            hintStyle: const TextStyle(color: kMuted, letterSpacing: 0),
+            counterText: '',
+            filled: true,
+            fillColor: kCard,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: kBorder, width: 1.5),
             ),
-            style: const TextStyle(
-                color: kText, fontSize: 18, fontWeight: FontWeight.w700),
-            inputFormatter: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (code) => _code = code,
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: kViolet, width: 2),
+            ),
           ),
         ),
         if (notice != null)

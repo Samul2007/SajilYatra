@@ -3,6 +3,7 @@ import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/model/bus_route_model.dart';
 import 'package:sajilyatra/model/crowd_prediction_model.dart';
+import 'package:sajilyatra/model/seat_status_model.dart';
 import 'package:sajilyatra/model/vehicle_status_model.dart';
 import 'package:sajilyatra/view/safety/report_screen.dart';
 import 'package:sajilyatra/view/tracking/widgets/favourite_button.dart';
@@ -14,12 +15,14 @@ import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 class VehicleSheet extends StatelessWidget {
   final BusRoute route;
   final VehicleStatus? status;
-  final CrowdInfo? crowd; // null until the vehicle is on the map
+  final SeatUpdate? seat; // reported by the conductor, null = not reported
+  final CrowdInfo? crowd;
 
   const VehicleSheet({
     super.key,
     required this.route,
     required this.status,
+    this.seat,
     this.crowd,
   });
 
@@ -128,12 +131,13 @@ class VehicleSheet extends StatelessWidget {
                           style: const TextStyle(color: kMuted, fontSize: 12)),
                     const SizedBox(height: 6),
                     Text(
-                        crowd == null
-                            ? context.tr('Seats: not reported')
-                            : crowd!.isPrediction
+                        crowd != null
+                            ? crowd!.isPrediction
                                 ? context.tr('Seats: likely {} (predicted)', [context.tr(crowd!.status.label)])
-                                : context.tr('Seats: {} · updated {}', [context.tr(crowd!.status.label), _hhmm(crowd!.reportedAt!)]),
-                        key: const Key('crowd-line'),
+                                : context.tr('Seats: {} · updated {}', [context.tr(crowd!.status.label), _hhmm(crowd!.reportedAt!)])
+                            : seat == null
+                            ? context.tr('Seats: not reported')
+                            : context.tr('Seats: {} · updated {}', [context.tr(seat!.status.label), _hhmm(seat!.updatedAt)]),
                         style: const TextStyle(
                             color: kText,
                             fontSize: 12,

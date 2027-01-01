@@ -32,7 +32,7 @@ class AlarmSound {
   /// Asks to be allowed to show that notification.
   Future<void> allowNotifications() async {
     try {
-      await _channel.invokeMethod<void>('allowNotifications');
+      await const MethodChannel('sajilyatra/traffic_leave').invokeMethod<bool>('permission');
     } catch (_) {}
   }
 
@@ -45,9 +45,8 @@ class AlarmSound {
 
 /// "Wake me before my stop" (US 9.2): rings 200 m before the chosen stop.
 ///
-/// It listens to the phone's GPS, which goes on with the screen off because
-/// Android shows a notification meanwhile, and to the vehicle the user is on
-/// ([check] is called with its position). Whichever is near first rings.
+/// It follows the phone's GPS. Android uses a foreground location notification
+/// to keep tracking while the screen is off.
 /// shortcut: forgotten when the app is closed completely.
 class AlightAlarm extends ChangeNotifier {
   AlightAlarm({this.sound = const AlarmSound(), this.positions});
@@ -64,17 +63,20 @@ class AlightAlarm extends ChangeNotifier {
   StreamSubscription<LatLng>? _gps;
 
   /// Rings before [s] from now on.
-  Future<void> set(Stop s) async {
+  Future<bool> set(Stop s) async {
     await cancel();
-    stop = s;
-    notifyListeners();
     if (positions == null) {
       // Asks for the location permission the first time.
-      await LocationProvider.device().current();
+      final position = await LocationProvider.device().current();
+      if (position == null) return false;
       await sound.allowNotifications();
-      if (stop != s) return; // changed or cancelled meanwhile
     }
-    _gps = (positions ?? _phoneGps)().listen(check, onError: (_) {});
+    stop = s;
+    notifyListeners();
+    _gps = (positions ?? _phoneGps)().listen(check, onError: (_) {
+      cancel();
+    });
+    return true;
   }
 
   void check(LatLng here) {
