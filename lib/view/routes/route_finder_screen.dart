@@ -9,6 +9,7 @@ import 'package:sajilyatra/repository/destination_history_store.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/tracking/traffic_leave_screen.dart';
 import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
 /// A bus that runs from the start stop to the end stop, in that order.
@@ -256,7 +257,19 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
 
     // Both boxes filled in and not editing: show the buses.
     if (from.isNotEmpty && to.isNotEmpty && !typing) {
-      return _results(context, from, to);
+      return Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => TrafficLeaveScreen(from: from, to: to),
+            )),
+            icon: const Icon(Icons.notifications_active_outlined),
+            label: Text(context.tr('Traffic leave alerts')),
+          ),
+        ),
+        Expanded(child: _results(context, from, to)),
+      ]);
     }
     // Search canonical stop names, including their Nepali names and aliases.
     if (typing && q.isNotEmpty) {
