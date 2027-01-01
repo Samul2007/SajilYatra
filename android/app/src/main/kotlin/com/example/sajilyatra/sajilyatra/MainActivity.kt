@@ -21,6 +21,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        TrafficLeaveAlerts.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sajilyatra/panic")
         channel = ch
         ch.setMethodCallHandler { call, result ->
@@ -134,6 +135,7 @@ class MainActivity : FlutterFragmentActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        TrafficLeaveAlerts.onPermissionResult(this, requestCode)
         if (requestCode == AUDIO_REQUEST) {
             pendingAudioPermission?.success(
                 grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED

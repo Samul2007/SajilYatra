@@ -10,6 +10,7 @@ import 'package:sajilyatra/repository/emergency_contacts_store.dart';
 import 'package:sajilyatra/repository/fare_data_store.dart';
 import 'package:sajilyatra/repository/low_data_store.dart';
 import 'package:sajilyatra/repository/trip_share_service.dart';
+import 'package:sajilyatra/repository/traffic_leave_service.dart';
 import 'package:sajilyatra/repository/tips_store.dart';
 import 'package:sajilyatra/repository/trip_history_store.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
@@ -25,6 +26,7 @@ import 'package:sajilyatra/view/authentication/language_select.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  TrafficLeaveService.instance.start();
   runApp(const MyApp());
 }
 
