@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
 import 'package:sajilyatra/model/favourite_model.dart';
-import 'package:sajilyatra/model/journey_planner.dart';
+import 'package:sajilyatra/model/destination_suggestions.dart';
 import 'package:sajilyatra/model/route_directory_model.dart';
+import 'package:sajilyatra/repository/destination_history_store.dart';
 import 'package:sajilyatra/repository/favourites_store.dart';
-import 'package:sajilyatra/repository/location_repo.dart';
 import 'package:sajilyatra/repository/route_directory_store.dart';
-import 'package:sajilyatra/view/routes/journey_list.dart';
 import 'package:sajilyatra/view/tracking/widgets/vehicle_marker.dart';
+import 'package:sajilyatra/view/tracking/traffic_leave_screen.dart';
 import 'package:sajilyatra/view/widgets/sajil_vehicle_icons.dart';
 
 /// A bus that runs from the start stop to the end stop, in that order.
@@ -26,7 +25,7 @@ List<RouteMatch> findRoutes(
     List<DirectoryRoute> routes, String from, String to) {
   final a = from.trim().toLowerCase(), b = to.trim().toLowerCase();
   final out = <RouteMatch>[];
-  for (final r in bothWays(routes)) {
+  for (final r in routes) {
     final i = r.stops.indexWhere((s) => s.name.toLowerCase() == a);
     if (i < 0) continue;
     final j = r.stops.indexWhere((s) => s.name.toLowerCase() == b, i + 1);
@@ -42,19 +41,13 @@ List<RouteMatch> findRoutes(
 class RouteFinderScreen extends StatefulWidget {
   final RouteDirectoryStore? store; // tests pass their own
   final FavouritesStore? favourites;
-  final String? from, to; // filled in when opened from the assistant
-  final LocationProvider? location; // tests pass their own
-  const RouteFinderScreen(
-      {super.key,
-      this.store,
-      this.favourites,
-      this.from,
-      this.to,
-      this.location});
+  const RouteFinderScreen({super.key, this.store, this.favourites});
 
   @override
   State<RouteFinderScreen> createState() => _RouteFinderScreenState();
 }
+
+enum _FinderTab { suggested, recent, saved }
 
 class _RouteFinderScreenState extends State<RouteFinderScreen> {
   static const _recentKey = 'route_finder_recent';
@@ -66,9 +59,10 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   final _to = TextEditingController();
   final _fromFocus = FocusNode();
   final _toFocus = FocusNode();
-  bool _saved = false; // Recent / Saved chip
+  _FinderTab _tab = _FinderTab.suggested;
   List<String> _recent = [];
-  LatLng? _here; // set once "My location" is picked
+  final _history = DestinationHistoryStore();
+  String? _lastRecordedPair;
 
   TextEditingController get _activeCtrl =>
       _fromFocus.hasFocus ? _from : _to;
@@ -77,13 +71,17 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   void initState() {
     super.initState();
     _loadRecent();
-    _from.text = widget.from ?? '';
-    _to.text = widget.to ?? '';
-    // Both given: go straight to the results, with no keyboard in the way.
-    if (widget.from == null || widget.to == null) _toFocus.requestFocus();
+    _fromFocus.addListener(_focusChanged);
+    _toFocus.addListener(_focusChanged);
+    _toFocus.requestFocus();
+  }
+
+  void _focusChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadRecent() async {
+    await _history.load();
     try {
       final p = await SharedPreferences.getInstance();
       if (mounted) setState(() => _recent = p.getStringList(_recentKey) ?? []);
@@ -100,6 +98,8 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
 
   @override
   void dispose() {
+    _fromFocus.removeListener(_focusChanged);
+    _toFocus.removeListener(_focusChanged);
     _from.dispose();
     _to.dispose();
     _fromFocus.dispose();
@@ -107,43 +107,12 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     super.dispose();
   }
 
-  List<String> get _allStops {
-    final seen = <String>{};
-    final out = <String>[];
-    for (final r in _store.routes) {
-      for (final s in r.stops) {
-        if (seen.add(s.name)) out.add(s.name);
-      }
-    }
-    out.sort();
-    return out;
-  }
-
-  Future<void> _pickHere() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final off = context.tr('Could not find your location.');
-    final here =
-        await (widget.location ?? LocationProvider.device()).current();
-    if (!mounted) return;
-    if (here == null) {
-      messenger.showSnackBar(SnackBar(content: Text(off)));
-      return;
-    }
-    _here = here;
-    _from.text = myLocation;
-    if (_to.text.isEmpty) {
-      _toFocus.requestFocus();
-    } else {
-      FocusScope.of(context).unfocus();
-    }
-    setState(() {});
-  }
-
   void _pick(String name) {
     _remember(name);
     final ctrl = _activeCtrl;
     ctrl.text = name;
     ctrl.selection = TextSelection.collapsed(offset: name.length);
+    _recordPair();
     // Move on to the other box if it is still empty.
     if (identical(ctrl, _from) && _to.text.isEmpty) {
       _toFocus.requestFocus();
@@ -159,7 +128,27 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     final a = _from.text;
     _from.text = _to.text;
     _to.text = a;
+    _lastRecordedPair = null;
+    _recordPair();
     setState(() {});
+  }
+
+  Future<void> _recordPair() async {
+    final from = _from.text.trim(), to = _to.text.trim();
+    bool isStop(String name) => _store.routes.any((route) =>
+        route.stops.any((s) => s.name.toLowerCase() == name.toLowerCase()));
+    final pair = '${from.toLowerCase()}|${to.toLowerCase()}';
+    if (from.isEmpty ||
+        to.isEmpty ||
+        from == to ||
+        pair == _lastRecordedPair ||
+        !isStop(from) ||
+        !isStop(to)) {
+      return;
+    }
+    _lastRecordedPair = pair;
+    await _history.record(from, to);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -240,7 +229,7 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       key: key,
       controller: ctrl,
       focusNode: focus,
-      onChanged: (_) => setState(() {}),
+      onChanged: (_) => setState(() => _lastRecordedPair = null),
       onTap: () => setState(() {}),
       cursorColor: kText,
       decoration: InputDecoration(
@@ -252,7 +241,10 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
             ? null
             : IconButton(
                 icon: const Icon(Icons.close, size: 18, color: kMuted),
-                onPressed: () => setState(ctrl.clear),
+                onPressed: () => setState(() {
+                  ctrl.clear();
+                  _lastRecordedPair = null;
+                }),
               ),
       ),
     );
@@ -263,28 +255,32 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
     final typing = (_fromFocus.hasFocus || _toFocus.hasFocus);
     final q = _activeCtrl.text.trim().toLowerCase();
 
-    // Starting box open and nothing typed: offer the phone's location.
-    if (_fromFocus.hasFocus && (from.isEmpty || from == myLocation)) {
-      return Column(children: [
-        ListTile(
-          key: const Key('finder-my-location'),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          leading: const Icon(Icons.my_location, color: kText),
-          title: Text(context.tr(myLocation)),
-          onTap: _pickHere,
-        ),
-        Expanded(child: _stopList(_allStops, Icons.place_outlined)),
-      ]);
-    }
     // Both boxes filled in and not editing: show the buses.
     if (from.isNotEmpty && to.isNotEmpty && !typing) {
-      return _results(context, from, to);
+      return Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => TrafficLeaveScreen(from: from, to: to),
+            )),
+            icon: const Icon(Icons.notifications_active_outlined),
+            label: Text(context.tr('Traffic leave alerts')),
+          ),
+        ),
+        Expanded(child: _results(context, from, to)),
+      ]);
     }
-    // Typing: stops that match what is typed.
+    // Search canonical stop names, including their Nepali names and aliases.
     if (typing && q.isNotEmpty) {
-      final hits = [
-        for (final n in _allStops) if (n.toLowerCase().contains(q)) n
-      ];
+      final hits = suggestDestinations(
+        routes: _store.routes,
+        query: q,
+        from: _toFocus.hasFocus ? from : '',
+        recent: _recent,
+        destinationCounts: _toFocus.hasFocus ? _history.countsFor(from) : const {},
+        limit: 1000,
+      );
       if (hits.isEmpty) {
         return Center(
             child: Text(context.tr('No stops match.'),
@@ -293,36 +289,73 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
       }
       return _stopList(hits, Icons.place_outlined);
     }
-    // Empty box: Recent / Saved.
+    // Empty box: suggested, recent and saved stops.
     final saved = [
       for (final f in _favs.items)
         if (f.kind == FavouriteKind.stop) f.key
     ];
+    final suggestions = suggestDestinations(
+      routes: _store.routes,
+      query: '',
+      from: _fromFocus.hasFocus ? '' : from,
+      recent: _recent,
+      destinationCounts: _fromFocus.hasFocus ? const {} : _history.countsFor(from),
+    );
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-        child: Row(children: [
-          _chip(context.tr('Recent'), !_saved, () => setState(() => _saved = false),
-              const Key('finder-recent-chip')),
-          const SizedBox(width: 10),
-          _chip(context.tr('Favourites'), _saved, () => setState(() => _saved = true),
-              const Key('finder-saved-chip')),
-        ]),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _chip(context.tr('Suggested'), _tab == _FinderTab.suggested,
+                () => setState(() => _tab = _FinderTab.suggested),
+                const Key('finder-suggested-chip')),
+            const SizedBox(width: 10),
+            _chip(context.tr('Recent'), _tab == _FinderTab.recent,
+                () => setState(() => _tab = _FinderTab.recent),
+                const Key('finder-recent-chip')),
+            const SizedBox(width: 10),
+            _chip(context.tr('Favourites'), _tab == _FinderTab.saved,
+                () => setState(() => _tab = _FinderTab.saved),
+                const Key('finder-saved-chip')),
+          ]),
+        ),
       ),
+      if (_tab == _FinderTab.suggested)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              context.tr(_fromFocus.hasFocus ? 'Suggested stops' : 'Suggested destinations'),
+              style: const TextStyle(color: kMuted, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
       Expanded(
         child: Builder(builder: (context) {
-          final list = _saved ? saved : _recent;
+          final list = switch (_tab) {
+            _FinderTab.suggested => suggestions,
+            _FinderTab.recent => _recent,
+            _FinderTab.saved => saved,
+          };
           if (list.isEmpty) {
             return Center(
                 child: Text(
-                    _saved
+                    _tab == _FinderTab.saved
                         ? context.tr('Tap the heart on a stop to save it here.')
-                        : context.tr('Stops you search will show up here.'),
+                        : _tab == _FinderTab.suggested
+                            ? context.tr('No stops match.')
+                            : context.tr('Stops you search will show up here.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: kMuted)));
           }
           return _stopList(
-              list, _saved ? Icons.favorite_border : Icons.access_time_filled);
+              list, switch (_tab) {
+                _FinderTab.suggested => Icons.location_on_outlined,
+                _FinderTab.recent => Icons.access_time_filled,
+                _FinderTab.saved => Icons.favorite_border,
+              });
         }),
       ),
     ]);
@@ -366,20 +399,13 @@ class _RouteFinderScreenState extends State<RouteFinderScreen> {
   }
 
   Widget _results(BuildContext context, String from, String to) {
-    final fromHere = from == myLocation;
-    final found =
-        fromHere ? <RouteMatch>[] : findRoutes(_store.routes, from, to);
+    final found = findRoutes(_store.routes, from, to);
     if (found.isEmpty) {
-      final journeys = planJourneys(_store.routes,
-          from: from, start: fromHere ? _here : null, to: to);
-      if (journeys.isNotEmpty) {
-        return JourneyList(journeys: journeys);
-      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Text(
-              context.tr('No way found from {} to {}.', [context.tr(from), context.tr(to)]),
+              context.tr('No direct bus from {} to {}.', [from, to]),
               key: const Key('finder-no-bus'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: kMuted)),

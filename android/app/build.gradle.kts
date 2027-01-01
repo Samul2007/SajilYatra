@@ -7,10 +7,26 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The local file is excluded from Git. Builds without it can still use a
+// --dart-define or the TOMTOM_API_KEY environment variable.
+val localSecretsFile = rootProject.file("../secrets.local.json")
+val localTomTomKey = providers.environmentVariable("TOMTOM_API_KEY").orNull
+    ?: if (localSecretsFile.isFile) {
+        val settings = groovy.json.JsonSlurper().parse(localSecretsFile) as Map<*, *>
+        settings["TOMTOM_API_KEY"] as? String ?: ""
+    } else ""
+require(localTomTomKey.isEmpty() || localTomTomKey.matches(Regex("[A-Za-z0-9_-]+"))) {
+    "TOMTOM_API_KEY must contain only letters, numbers, underscores or hyphens"
+}
+
 android {
     namespace = "com.example.sajilyatra.sajilyatra"
     compileSdk = 37 // flutter_local_notifications needs it (US 9.4)
     ndkVersion = "30.0.16248370"
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -19,6 +35,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "TOMTOM_API_KEY", "\"$localTomTomKey\"")
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.sajilyatra.sajilyatra"
         // You can update the following values to match your application needs.

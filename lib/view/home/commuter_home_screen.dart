@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sajilyatra/view/assistant/assistant_screen.dart';
 import 'package:sajil_ride_card/sajil_ride_card.dart';
 import 'package:sajilyatra/constants/app_colors.dart';
 import 'package:sajilyatra/l10n/app_language.dart';
@@ -14,8 +13,8 @@ import 'package:sajilyatra/view/home/tips_card.dart';
 import 'package:sajilyatra/view/profile/profile_icon_button.dart';
 import 'package:sajilyatra/view/profile/profile_settings_screen.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
-import 'package:sajilyatra/view/scan/scan_vehicle_screen.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
+import 'package:sajilyatra/view/tracking/traffic_leave_screen.dart';
 import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 import 'package:sajilyatra/view/widgets/sajil_brand.dart';
 
@@ -173,32 +172,13 @@ class HomeTab extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  _AskCard(onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const AssistantScreen()))),
                   const SizedBox(height: 10),
-                  ListTile(
-                    key: const Key('scan-vehicle'),
-                    tileColor: kCard,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: kBorder, width: 1.5),
-                    ),
-                    leading: const Icon(Icons.document_scanner_outlined,
-                        color: kViolet),
-                    title: Text(context.tr('Scan a vehicle'),
-                        style: const TextStyle(
-                            color: kText,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700)),
-                    subtitle: Text(
-                        context.tr('Photo of the plate: route, driver, fares'),
-                        style: const TextStyle(color: kMuted, fontSize: 12)),
-                    trailing: const Icon(Icons.chevron_right, color: kMuted),
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const ScanVehicleScreen())),
+                  OutlinedButton.icon(
+                    key: const Key('traffic-leave-alerts'),
+                    onPressed: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => const TrafficLeaveScreen())),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: Text(context.tr('Traffic leave alerts')),
                   ),
                   if (last != null && riding == null) ...[
                     const SizedBox(height: 14),
@@ -321,52 +301,6 @@ class _Nudge extends StatelessWidget {
           style: const TextStyle(color: kMuted),
         ),
         trailing: const Icon(Icons.chevron_right, color: kMuted),
-      ),
-    );
-  }
-}
-
-/// "Ask SajilYatra": opens the AI travel assistant.
-class _AskCard extends StatelessWidget {
-  final VoidCallback onTap;
-  const _AskCard({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: kCard,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('ask-ai'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: kBorder, width: 1.5),
-          ),
-          child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration:
-                  const BoxDecoration(color: kAccent, shape: BoxShape.circle),
-              child: const Icon(Icons.auto_awesome, color: kOnAccent, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(context.tr('Ask SajilYatra'),
-                    style: const TextStyle(
-                        color: kText, fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(context.tr('Routes, stops and fares, in English or Nepali'),
-                    style: const TextStyle(color: kMuted, fontSize: 12)),
-              ]),
-            ),
-            const Icon(Icons.chevron_right, color: kMuted),
-          ]),
-        ),
       ),
     );
   }
