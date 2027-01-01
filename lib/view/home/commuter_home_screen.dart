@@ -14,6 +14,7 @@ import 'package:sajilyatra/view/profile/profile_icon_button.dart';
 import 'package:sajilyatra/view/profile/profile_settings_screen.dart';
 import 'package:sajilyatra/view/safety/sos_button.dart';
 import 'package:sajilyatra/view/tracking/live_tracking_screen.dart';
+import 'package:sajilyatra/view/tracking/traffic_leave_screen.dart';
 import 'package:sajilyatra/view/tracking/vehicle_choice_screen.dart';
 import 'package:sajilyatra/view/widgets/sajil_brand.dart';
 
@@ -170,6 +171,14 @@ class HomeTab extends StatelessWidget {
                         builder: (_) => const VehicleChoiceScreen(),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    key: const Key('traffic-leave-alerts'),
+                    onPressed: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => const TrafficLeaveScreen())),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: Text(context.tr('Traffic leave alerts')),
                   ),
                   if (last != null && riding == null) ...[
                     const SizedBox(height: 14),
